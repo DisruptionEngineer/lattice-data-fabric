@@ -16,9 +16,9 @@
 
 | Item | Owner | Status |
 | --- | --- | --- |
-| Create **HN account** + post Show HN (copy ready in `outreach-drafts.md`) | you | not started |
-| Open **2 GitHub issues** (WYRE-AI, jeremylongshore) — drafts ready, I can send via `gh` | me (deferred) | queued |
-| **DM Charlie Saunders** (LinkedIn) | you | not started |
+| Create **HN account** + post Show HN (copy ready in `outreach-drafts.md`) | you | account created; post pending |
+| Open **2 GitHub issues** (WYRE-AI, jeremylongshore) | me | ✅ [WYRE-AI #303](https://github.com/WYRE-AI/msp-claude-plugins/issues/303), [jeremylongshore #1994](https://github.com/jeremylongshore/tons-of-skills-marketplace/issues/1994) |
+| **DM Charlie Saunders** (LinkedIn) | you | copy drafted |
 | Reply on **r/salesforce** thread | you | not started |
 | Submit to **MCP directories** (MCP Registry, Glama, mcp.so, Smithery) | you | not started |
 | Register **vendor OAuth apps** (Salesforce/HubSpot/Stripe) | you | when a pilot commits |

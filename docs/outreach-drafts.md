@@ -83,3 +83,16 @@
 > your 24h rolling API allocation (per-user), with a cost report. Curious if a
 > collaboration makes sense — the cache layer under your skills. Repo:
 > github.com/DisruptionEngineer/lattice-data-fabric
+
+*Opened 2026-12-13:*
+- https://github.com/WYRE-AI/msp-claude-plugins/issues/303
+- https://github.com/jeremylongshore/tons-of-skills-marketplace/issues/1994
+
+## 5. LinkedIn DM — Charlie Saunders
+
+> Hey Charlie — your "RIP Salesforce API Limits" post is word-for-word the problem
+> I've been building against. I made a read-only MCP gateway that sits in front of
+> Salesforce and caches calls only when it saves your 24h rolling allocation
+> (per-user, with a cost report), so agents stop burning quota. Want a 2-min demo?
+> And if you're game, send a day of your agent→SF traffic and I'll replay it offline
+> to hand you your own call-reduction number.
