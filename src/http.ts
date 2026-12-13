@@ -2,6 +2,8 @@
 // be hosted as a service (Docker, any cloud), not just spawned over stdio.
 
 import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { Fabric } from "./fabric.js";
 import { buildTools } from "./mcp/tools.js";
 import { createDispatcher } from "./mcp/dispatch.js";
@@ -11,6 +13,17 @@ const PORT = Number(process.env.PORT ?? 8080);
 
 async function main(): Promise<void> {
   const fabric = await Fabric.start();
+
+  let landing = "<!doctype html><title>Lattice</title><h1>Lattice</h1>";
+  try {
+    landing = readFileSync(
+      resolve(process.env.LATTICE_HOME ?? process.cwd(), "docs", "index.html"),
+      "utf8"
+    );
+  } catch {
+    // minimal fallback; docs/ not present
+  }
+
   const dispatch = createDispatcher({
     name: "lattice-data-fabric",
     version: "0.1.0",
@@ -20,6 +33,12 @@ async function main(): Promise<void> {
 
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
+
+    if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(landing);
+      return;
+    }
 
     if (req.method === "GET" && url.pathname === "/health") {
       res.writeHead(200, { "Content-Type": "application/json" });

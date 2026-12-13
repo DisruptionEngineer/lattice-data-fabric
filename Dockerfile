@@ -5,6 +5,7 @@ COPY package.json package-lock.json tsconfig.json ./
 COPY src ./src
 COPY config ./config
 COPY data ./data
+COPY docs ./docs
 
 RUN npm ci && npm run build && cp config/tokens.example.json config/tokens.json
 

@@ -3,68 +3,100 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Lattice — Zero-Copy Data Fabric</title>
+<title>Lattice — the MCP gateway that keeps AI agents inside SaaS API quotas</title>
+<meta name="description" content="Zero-copy data fabric as an MCP server: query vendors live, cache only when it pays, and prove cost + freshness per query." />
 <style>
-  :root { --bg:#0e1117; --panel:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --green:#3fb950; }
+  :root { --bg:#0b0f14; --panel:#12161d; --border:#232a35; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --green:#3fb950; --amber:#d29922; }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; line-height:1.6; }
-  .wrap { max-width:880px; margin:0 auto; padding:48px 24px 72px; }
-  h1 { font-size:2.4rem; margin:0 0 4px; letter-spacing:-0.02em; }
-  .tag { color:var(--accent); font-size:1.25rem; margin:0 0 24px; font-weight:600; }
-  .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:22px 24px; margin:20px 0; }
-  h2 { font-size:1.15rem; margin:0 0 12px; }
-  ul { margin:0; padding-left:20px; }
-  li { margin:6px 0; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; line-height:1.6; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:920px; margin:0 auto; padding:56px 24px 80px; }
+  .hero { text-align:center; padding:24px 0 8px; }
+  h1 { font-size:2.8rem; margin:0 0 8px; letter-spacing:-0.03em; line-height:1.1; }
+  .tag { color:var(--accent); font-size:1.35rem; margin:0 0 16px; font-weight:600; }
+  .sub { color:var(--muted); font-size:1.05rem; max-width:640px; margin:0 auto 24px; }
+  .cta { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .btn { display:inline-block; padding:11px 22px; border-radius:8px; font-weight:600; text-decoration:none; border:1px solid var(--border); }
+  .btn.primary { background:var(--green); color:#04140a; border-color:var(--green); }
+  .btn.secondary { background:var(--panel); color:var(--text); }
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:24px 26px; margin:20px 0; }
+  h2 { font-size:1.2rem; margin:0 0 14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+  .card { background:#0f141b; border:1px solid var(--border); border-radius:10px; padding:18px 20px; }
+  .card h3 { margin:0 0 8px; font-size:1.02rem; }
+  .card p { margin:0; color:var(--muted); font-size:0.95rem; }
+  .metrics { display:flex; gap:24px; flex-wrap:wrap; text-align:center; }
+  .metrics div { flex:1; min-width:130px; }
+  .num { font-size:2.3rem; font-weight:700; color:var(--green); }
+  .lbl { color:var(--muted); font-size:0.92rem; }
   code, pre { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
   pre { background:#010409; border:1px solid var(--border); border-radius:8px; padding:14px 16px; overflow:auto; font-size:0.85rem; }
-  .metric { display:flex; gap:24px; flex-wrap:wrap; }
-  .metric div { flex:1; min-width:140px; }
-  .num { font-size:2rem; font-weight:700; color:var(--green); }
-  .lbl { color:var(--muted); font-size:0.9rem; }
-  a { color:var(--accent); }
-  .foot { color:var(--muted); font-size:0.8rem; margin-top:32px; border-top:1px solid var(--border); padding-top:16px; }
   table { border-collapse:collapse; width:100%; font-size:0.9rem; }
-  th,td { text-align:left; padding:6px 10px; border-bottom:1px solid var(--border); }
+  th,td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--border); }
   th { color:var(--muted); font-weight:600; }
+  a { color:var(--accent); }
+  .note { color:var(--amber); font-size:0.85rem; }
+  .foot { color:var(--muted); font-size:0.8rem; margin-top:36px; border-top:1px solid var(--border); padding-top:18px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Lattice</h1>
-  <p class="tag">Zero-copy data fabric — the MCP gateway that keeps AI agents inside their SaaS API quotas.</p>
 
-  <p>Query live. Cache only when it pays, and only within each user's permissions. Never serve an answer older than its freshness SLA — and prove it per query.</p>
+  <div class="hero">
+    <h1>Lattice</h1>
+    <p class="tag">The MCP gateway that keeps AI agents inside their SaaS API quotas.</p>
+    <p class="sub">Query live. Cache only when it pays — and only within each user's permissions. Never serve an answer older than its freshness SLA. Prove it, per query.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/DisruptionEngineer/lattice-data-fabric">View on GitHub</a>
+      <a class="btn secondary" href="#try">Try the live MCP endpoint</a>
+    </div>
+  </div>
 
   <div class="panel">
-    <h2>What it is</h2>
-    <ul>
-      <li><strong>Answers live, zero-copy</strong> — data streams vendor &rarr; agent, never into your storage.</li>
-      <li><strong>Caches only when it pays</strong> — a cost-aware cache that knows each source's egress and billing model.</li>
-      <li><strong>Respects permissions</strong> — the cache is keyed per user, so one user's cached answer is never shown to another.</li>
-      <li><strong>Proves freshness</strong> — every answer carries an <code>asOf</code> time, bounded by the source's freshness SLA.</li>
-    </ul>
+    <h2>The problem</h2>
+    <p style="margin:0 0 10px">AI agents reading SaaS data blow through API quotas fast: Salesforce allows ~100k calls/day, Stripe ~100 req/s, HubSpot ~4 req/s on some endpoints. Copying the data into a warehouse doesn't fix it — it just moves the cost and adds drift.</p>
+  </div>
+
+  <div class="panel">
+    <h2>How it works</h2>
+    <div class="grid">
+      <div class="card"><h3>Query live, zero-copy</h3><p>Unified federated SQL across vendors with predicate/join pushdown. Data streams vendor → agent, never into your storage.</p></div>
+      <div class="card"><h3>Cache only when it pays</h3><p>A cost-aware cache that knows each source's egress and billing model, keyed per user — so one user's answer never serves another.</p></div>
+      <div class="card"><h3>Prove cost + freshness</h3><p>Every answer carries an <code>asOf</code> time, a per-query cost line, and a tamper-evident audit trail.</p></div>
+    </div>
   </div>
 
   <div class="panel">
     <h2>Measured, not vibes</h2>
-    <div class="metric">
+    <div class="metrics">
       <div><div class="num">60%</div><div class="lbl">quota-weighted call reduction (per-user)</div></div>
       <div><div class="num">0</div><div class="lbl">answers older than SLA</div></div>
-      <div><div class="num">73%</div><div class="lbl">fewer vendor API calls, zero query changes</div></div>
+      <div><div class="num">73%</div><div class="lbl">fewer vendor calls, zero query changes</div></div>
     </div>
-    <p class="lbl" style="margin-top:12px">From a synthetic 5-day replay — shown to explain the measurement, not as evidence of savings.</p>
+    <p class="note" style="margin-top:12px">From a synthetic 5-day replay — shown to explain the measurement, not as evidence of savings.</p>
+  </div>
+
+  <div class="panel" id="try">
+    <h2>Try it</h2>
+    <p>Hosted streamable-HTTP MCP endpoint (10 tools):</p>
+    <pre>https://lattice-data-fabric.fly.dev/mcp</pre>
+    <p>Or run locally (stdio):</p>
+    <pre>git clone https://github.com/DisruptionEngineer/lattice-data-fabric.git
+cd lattice-data-fabric
+npm install &amp;&amp; npm run build
+npm run demo   # federated query across 3 vendors
+npm test       # 58-check self-test</pre>
   </div>
 
   <div class="panel">
     <h2>Ten MCP tools</h2>
     <table>
       <tr><th>Tool</th><th>What it does</th></tr>
-      <tr><td><code>query</code></td><td>Unified federated SQL across vendors, with provenance + cost per result</td></tr>
+      <tr><td><code>query</code></td><td>Unified federated SQL across vendors, with provenance + cost</td></tr>
       <tr><td><code>source_of_truth</code></td><td>Resolve an entity to its single source of truth + known duplicates</td></tr>
       <tr><td><code>catalog</code></td><td>List sources and entities with ownership</td></tr>
       <tr><td><code>freshness</code></td><td>Staleness of each entity against its SLA</td></tr>
       <tr><td><code>lineage</code></td><td>Provenance + recent query traces</td></tr>
-      <tr><td><code>cost_report</code></td><td>Bytes moved, API calls, estimated egress, cache hit rate</td></tr>
+      <tr><td><code>cost_report</code></td><td>Bytes moved, API calls, egress, cache hit rate</td></tr>
       <tr><td><code>proxy_call</code></td><td>Call a read-only tool on a wrapped vendor MCP server</td></tr>
       <tr><td><code>audit_log</code></td><td>Tamper-evident audit trail, optionally per principal</td></tr>
       <tr><td><code>health</code></td><td>Reachability + latency of each source</td></tr>
@@ -72,19 +104,13 @@
     </table>
   </div>
 
-  <div class="panel">
-    <h2>Run it</h2>
-    <pre>git clone https://github.com/DisruptionEngineer/lattice-data-fabric.git
-cd lattice-data-fabric
-npm install
-npm run build
-npm run demo      # federated query across 3 vendors
-npm test          # 55-check self-test</pre>
+  <div class="panel" style="text-align:center">
+    <h2>Running agents on Salesforce, HubSpot or Stripe?</h2>
+    <p style="color:var(--muted); margin:0 0 14px">Replay a day of your traffic offline and get your own call-reduction number — 5 minutes, you keep all data.</p>
+    <a class="btn primary" href="https://github.com/DisruptionEngineer/lattice-data-fabric">Get the repo →</a>
   </div>
 
-  <p><a href="https://github.com/DisruptionEngineer/lattice-data-fabric">View the source on GitHub &rarr;</a></p>
-
-  <p class="foot">Working name — "Lattice" is a placeholder pending a trademark/domain check. Zero runtime dependencies; Node.js &ge; 20.</p>
+  <p class="foot">Working name — "Lattice" is a placeholder pending a trademark/domain check. MIT licensed · Node.js ≥ 20 · zero runtime dependencies.</p>
 </div>
 </body>
 </html>
