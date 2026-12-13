@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lattice — Zero-Copy Data Fabric</title>
+<style>
+  :root { --bg:#0e1117; --panel:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --green:#3fb950; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; line-height:1.6; }
+  .wrap { max-width:880px; margin:0 auto; padding:48px 24px 72px; }
+  h1 { font-size:2.4rem; margin:0 0 4px; letter-spacing:-0.02em; }
+  .tag { color:var(--accent); font-size:1.25rem; margin:0 0 24px; font-weight:600; }
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:22px 24px; margin:20px 0; }
+  h2 { font-size:1.15rem; margin:0 0 12px; }
+  ul { margin:0; padding-left:20px; }
+  li { margin:6px 0; }
+  code, pre { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+  pre { background:#010409; border:1px solid var(--border); border-radius:8px; padding:14px 16px; overflow:auto; font-size:0.85rem; }
+  .metric { display:flex; gap:24px; flex-wrap:wrap; }
+  .metric div { flex:1; min-width:140px; }
+  .num { font-size:2rem; font-weight:700; color:var(--green); }
+  .lbl { color:var(--muted); font-size:0.9rem; }
+  a { color:var(--accent); }
+  .foot { color:var(--muted); font-size:0.8rem; margin-top:32px; border-top:1px solid var(--border); padding-top:16px; }
+  table { border-collapse:collapse; width:100%; font-size:0.9rem; }
+  th,td { text-align:left; padding:6px 10px; border-bottom:1px solid var(--border); }
+  th { color:var(--muted); font-weight:600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Lattice</h1>
+  <p class="tag">Zero-copy data fabric — the MCP gateway that keeps AI agents inside their SaaS API quotas.</p>
+
+  <p>Query live. Cache only when it pays, and only within each user's permissions. Never serve an answer older than its freshness SLA — and prove it per query.</p>
+
+  <div class="panel">
+    <h2>What it is</h2>
+    <ul>
+      <li><strong>Answers live, zero-copy</strong> — data streams vendor &rarr; agent, never into your storage.</li>
+      <li><strong>Caches only when it pays</strong> — a cost-aware cache that knows each source's egress and billing model.</li>
+      <li><strong>Respects permissions</strong> — the cache is keyed per user, so one user's cached answer is never shown to another.</li>
+      <li><strong>Proves freshness</strong> — every answer carries an <code>asOf</code> time, bounded by the source's freshness SLA.</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <h2>Measured, not vibes</h2>
+    <div class="metric">
+      <div><div class="num">60%</div><div class="lbl">quota-weighted call reduction (per-user)</div></div>
+      <div><div class="num">0</div><div class="lbl">answers older than SLA</div></div>
+      <div><div class="num">73%</div><div class="lbl">fewer vendor API calls, zero query changes</div></div>
+    </div>
+    <p class="lbl" style="margin-top:12px">From a synthetic 5-day replay — shown to explain the measurement, not as evidence of savings.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Ten MCP tools</h2>
+    <table>
+      <tr><th>Tool</th><th>What it does</th></tr>
+      <tr><td><code>query</code></td><td>Unified federated SQL across vendors, with provenance + cost per result</td></tr>
+      <tr><td><code>source_of_truth</code></td><td>Resolve an entity to its single source of truth + known duplicates</td></tr>
+      <tr><td><code>catalog</code></td><td>List sources and entities with ownership</td></tr>
+      <tr><td><code>freshness</code></td><td>Staleness of each entity against its SLA</td></tr>
+      <tr><td><code>lineage</code></td><td>Provenance + recent query traces</td></tr>
+      <tr><td><code>cost_report</code></td><td>Bytes moved, API calls, estimated egress, cache hit rate</td></tr>
+      <tr><td><code>proxy_call</code></td><td>Call a read-only tool on a wrapped vendor MCP server</td></tr>
+      <tr><td><code>audit_log</code></td><td>Tamper-evident audit trail, optionally per principal</td></tr>
+      <tr><td><code>health</code></td><td>Reachability + latency of each source</td></tr>
+      <tr><td><code>proxy_tools</code></td><td>List wrapped vendor MCP servers and their read-only tools</td></tr>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>Run it</h2>
+    <pre>git clone https://github.com/DisruptionEngineer/lattice-data-fabric.git
+cd lattice-data-fabric
+npm install
+npm run build
+npm run demo      # federated query across 3 vendors
+npm test          # 55-check self-test</pre>
+  </div>
+
+  <p><a href="https://github.com/DisruptionEngineer/lattice-data-fabric">View the source on GitHub &rarr;</a></p>
+
+  <p class="foot">Working name — "Lattice" is a placeholder pending a trademark/domain check. Zero runtime dependencies; Node.js &ge; 20.</p>
+</div>
+</body>
+</html>
