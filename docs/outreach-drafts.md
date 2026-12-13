@@ -119,3 +119,30 @@
 > you keep all data.
 >
 > #buildinpublic #MCP #AIagents #dataengineering
+
+## 7. Directory submission — Glama
+
+**Name:** Lattice — Zero-Copy Data Fabric
+
+**Tagline:**
+> Federated SQL across vendors, with a cost-aware cache that keeps AI agents inside SaaS API quotas.
+
+**Description:**
+> Lattice is a zero-copy data fabric exposed as an MCP server. Query vendors live with
+> unified SQL — data streams vendor → agent, never copied into your storage. A
+> cost-aware, permission-scoped cache copies results only when it saves quota or egress
+> cost, so AI agents stop blowing Salesforce/HubSpot/Stripe rate limits.
+>
+> **10 tools:** `query` (federated SQL with per-column provenance + cost),
+> `source_of_truth`, `catalog`, `freshness`, `lineage`, `cost_report`, `audit_log`
+> (tamper-evident), `health`, `proxy_tools` / `proxy_call` (wrap vendor MCP servers,
+> read-only).
+>
+> **Transports:** stdio (local) and streamable HTTP (hosted). Ships with mock vendors, a
+> Dockerfile, GitHub Actions CI, and an offline replay harness that measures
+> quota-weighted call reduction against recorded traffic.
+>
+> **Demo:** 11 identical agent queries → 3 vendor API calls (73% fewer); 5-day replay →
+> 60% quota-weighted reduction, 0 stale answers.
+
+*Submit at: https://glama.ai/mcp/servers/add (paste `https://github.com/DisruptionEngineer/lattice-data-fabric`)*

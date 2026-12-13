@@ -20,7 +20,7 @@
 | Open **2 GitHub issues** (WYRE-AI, jeremylongshore) | me | ✅ [WYRE-AI #303](https://github.com/WYRE-AI/msp-claude-plugins/issues/303), [jeremylongshore #1994](https://github.com/jeremylongshore/tons-of-skills-marketplace/issues/1994) |
 | **DM Charlie Saunders** (LinkedIn) | you | copy drafted |
 | Reply on **r/salesforce** thread | you | not started |
-| Submit to **MCP directories** (MCP Registry, Glama, mcp.so, Smithery) | you | not started |
+| Submit to **MCP directories** (MCP Registry, Glama, mcp.so, Smithery) | you | mcp.so ✅; Glama description ready (`outreach-drafts.md §7`); MCP Registry + Smithery pending |
 | Register **vendor OAuth apps** (Salesforce/HubSpot/Stripe) | you | when a pilot commits |
 | **Name check** (trademark/domain) before serious promotion | you | pending |
 | **Fly.io plan** — free tier works but cold-starts; upgrade if traffic warrants | you | optional |
