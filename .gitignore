@@ -5,6 +5,7 @@ dist/
 config/tokens.json
 config/oauth.json
 config/pkce.json
+config/oauth-tokens.json
 data/audit.jsonl
 data/traffic.jsonl
 data/capture-test.jsonl
