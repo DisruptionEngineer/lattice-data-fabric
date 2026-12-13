@@ -138,6 +138,18 @@ async function main(): Promise<void> {
       return;
     }
 
+    if (req.method === "GET" && url.pathname === "/support") {
+      const email = process.env.LATTICE_SUPPORT_EMAIL ?? "builduseful@proton.me";
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(
+        `<!doctype html><html><head><meta charset="utf-8"><title>Lattice — support</title></head>` +
+          `<body style="font-family:system-ui;background:#0b0f14;color:#e6edf3;padding:40px">` +
+          `<h1>Support</h1><p>Email <a href="mailto:${esc(email)}" style="color:#58a6ff">${esc(email)}</a></p>` +
+          `<p>For security issues, see <a href="/security" style="color:#58a6ff">SECURITY.md</a>.</p></body></html>`
+      );
+      return;
+    }
+
     // --- Admin / control plane (admin role required) --------------------------
     if (url.pathname === "/admin" || url.pathname === "/admin/json" || url.pathname.startsWith("/admin/")) {
       if (!isAdmin(req)) {
