@@ -11,6 +11,7 @@
 - [x] **Hosted** — Fly.io: `https://lattice-data-fabric.fly.dev/mcp` (streamable HTTP, verified)
 - [x] **Landing page** — served at the Fly domain root and GitHub Pages
 - [x] **Outreach copy** — `docs/launch.md`, `docs/outreach-drafts.md`, `docs/leads.md`
+- [x] **LinkedIn post** — posted (public, build-in-public)
 
 ## ⏳ Pending — needs a human account (the "only you can press" list)
 
