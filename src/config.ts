@@ -38,6 +38,11 @@ export function loadCatalog(path = process.env.LATTICE_CONFIG ?? defaultCatalogP
   const dataDir = process.env.LATTICE_DATA_DIR ?? defaultDataDir();
 
   for (const source of spec.sources) {
+    // Per-source endpoint override: LATTICE_ENDPOINT_<SOURCE_ID> (e.g. point the
+    // salesforce source at a live org instead of the loopback mock vendor).
+    const endpointOverride = process.env[`LATTICE_ENDPOINT_${source.id.toUpperCase()}`];
+    if (endpointOverride) source.endpoint = endpointOverride;
+
     if (source.type === "file" && source.path) {
       const isAbsolute =
         source.path.startsWith("/") ||

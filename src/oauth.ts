@@ -141,20 +141,38 @@ export interface OAuthProfile {
 
 export function loadOAuthProfiles(): Record<string, OAuthProfile> {
   const file = resolve(process.env.LATTICE_HOME ?? process.cwd(), "config", "oauth.json");
-  if (!existsSync(file)) return {};
-  try {
-    return JSON.parse(readFileSync(file, "utf8")) as Record<string, OAuthProfile>;
-  } catch {
-    return {};
+  if (existsSync(file)) {
+    try {
+      return JSON.parse(readFileSync(file, "utf8")) as Record<string, OAuthProfile>;
+    } catch {
+      /* fall through to env */
+    }
   }
+  if (process.env.LATTICE_OAUTH_PROFILES) {
+    try {
+      return JSON.parse(process.env.LATTICE_OAUTH_PROFILES) as Record<string, OAuthProfile>;
+    } catch {
+      /* fall through */
+    }
+  }
+  return {};
 }
 
 export function loadOAuthTokens(): Record<string, TokenRecord> {
   const file = resolve(process.env.LATTICE_HOME ?? process.cwd(), "config", "oauth-tokens.json");
-  if (!existsSync(file)) return {};
-  try {
-    return JSON.parse(readFileSync(file, "utf8")) as Record<string, TokenRecord>;
-  } catch {
-    return {};
+  if (existsSync(file)) {
+    try {
+      return JSON.parse(readFileSync(file, "utf8")) as Record<string, TokenRecord>;
+    } catch {
+      /* fall through to env */
+    }
   }
+  if (process.env.LATTICE_OAUTH_TOKENS) {
+    try {
+      return JSON.parse(process.env.LATTICE_OAUTH_TOKENS) as Record<string, TokenRecord>;
+    } catch {
+      /* fall through */
+    }
+  }
+  return {};
 }
