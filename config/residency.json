@@ -1,0 +1,9 @@
+{
+  "deploymentRegion": "us-east",
+  "sources": {
+    "salesforce": "us-east",
+    "hubspot": "us-east",
+    "stripe": "us-east",
+    "crm": "us-east"
+  }
+}

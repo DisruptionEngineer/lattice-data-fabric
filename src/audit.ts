@@ -6,6 +6,7 @@
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
+import { maskPii } from "./pii.js";
 
 export interface AuditEntry {
   at: string;
@@ -66,7 +67,12 @@ export class AuditLog {
 
   record(entry: AuditEntry): void {
     const prevHash = this.lastHash();
-    const rec: AuditEntry = { ...entry, prevHash };
+    const rec: AuditEntry = {
+      ...entry,
+      // Redact PII-looking values from the stored query text.
+      sql: entry.sql ? maskPii(entry.sql) : entry.sql,
+      prevHash,
+    };
     const hash = sha256(canonical(rec as Record<string, unknown>));
     const line = { ...rec, hash };
     appendFileSync(this.path, JSON.stringify(line) + "\n", "utf8");

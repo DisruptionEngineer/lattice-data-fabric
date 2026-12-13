@@ -23,6 +23,7 @@ import { loadBilling } from "./replay/billing.js";
 import { loadPricing, computeBill } from "./pricing.js";
 import { loadTenants, upsertTenant, type Tenant } from "./tenants.js";
 import { createStripeClient } from "./billing/stripe.js";
+import { residencyReport } from "./residency.js";
 import { seedTables } from "./demo/data.js";
 import { startMockVendor } from "./demo/vendor.js";
 import { startMockSalesforce } from "./demo/salesforce-vendor.js";
@@ -472,6 +473,7 @@ export class Fabric {
       alerts: await this.alerts(),
       savings: this.savingsReport(),
       pricing: this.pricingReport(),
+      residency: residencyReport(this.catalog.spec.sources.map((s) => s.id)),
     };
   }
 

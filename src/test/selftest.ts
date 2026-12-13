@@ -14,6 +14,8 @@ import { EnvSecretStore, HttpSecretStore } from "../secrets.js";
 import { StripeClient } from "../billing/stripe.js";
 import { computeBill } from "../pricing.js";
 import { roleOf, can } from "../rbac.js";
+import { maskPii, isSensitiveField } from "../pii.js";
+import { residencyReport } from "../residency.js";
 import { generateTraffic } from "../replay/generate.js";
 import { loadBilling } from "../replay/billing.js";
 import { simulate } from "../replay/simulate.js";
@@ -341,6 +343,15 @@ function rbacTests(): void {
   check("rbac: operator clears operator but not admin", can("operator", "operator") === true && can("operator", "admin") === false, true);
 }
 
+function securityControlsTests(): void {
+  console.log("== PII + residency tests ==");
+  check("pii: email is masked", maskPii("hi alice@acme.com ok") === "hi [email] ok", maskPii("hi alice@acme.com ok"));
+  check("pii: email field is sensitive", isSensitiveField("crm", "email") === true, isSensitiveField("crm", "email"));
+  check("pii: non-sensitive field is not flagged", isSensitiveField("crm", "name") === false, isSensitiveField("crm", "name"));
+  const r = residencyReport(["salesforce", "hubspot"]);
+  check("residency: compliant sources produce no violations", r.violations.length === 0 && r.sources.length === 2, r);
+}
+
 function protocolTest(): Promise<void> {
   return new Promise((resolve) => {
     console.log("== MCP protocol test (stdio subprocess) ==");
@@ -450,6 +461,7 @@ function protocolTest(): Promise<void> {
   await secretStoreTests();
   await controlPlaneTests();
   rbacTests();
+  securityControlsTests();
   await protocolTest();
   console.log(failures === 0 ? "\nALL TESTS PASSED" : `\n${failures} TEST(S) FAILED`);
   process.exit(failures === 0 ? 0 : 1);

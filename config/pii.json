@@ -1,0 +1,3 @@
+{
+  "*": ["email", "phone", "ssn", "social_security", "card", "credit_card", "password", "token", "secret"]
+}
