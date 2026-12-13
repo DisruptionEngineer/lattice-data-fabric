@@ -2,6 +2,7 @@
 // (source-of-truth registry), unified query, freshness, lineage, cost, health.
 
 import type { Fabric } from "../fabric.js";
+import { roleOf, can } from "../rbac.js";
 
 export interface ToolDef {
   name: string;
@@ -104,9 +105,12 @@ export function buildTools(fabric: Fabric): ToolDef[] {
       },
       handler: (args, ctx) => {
         const limit = typeof args.limit === "number" ? (args.limit as number) : 200;
-        const principal = typeof args.principal === "string" ? (args.principal as string) : ctx.principal;
-        const entries = fabric.auditLog(limit).filter((e) => e.principal === principal);
-        return { entries, verified: fabric.auditVerify() };
+        const role = roleOf(ctx.principal);
+        // Admins see every principal's entries; everyone else sees their own only.
+        const entries = can(role, "admin")
+          ? fabric.auditLog(limit)
+          : fabric.auditLog(limit).filter((e) => e.principal === ctx.principal);
+        return { entries, verified: fabric.auditVerify(), role };
       },
     },
     {

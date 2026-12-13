@@ -1,0 +1,6 @@
+{
+  "admin": "admin",
+  "operator": "operator",
+  "alice": "viewer",
+  "bob": "viewer"
+}

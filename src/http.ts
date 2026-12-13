@@ -9,6 +9,7 @@ import { buildTools } from "./mcp/tools.js";
 import { createDispatcher } from "./mcp/dispatch.js";
 import type { RpcMessage } from "./mcp/protocol.js";
 import { createPrincipalResolver } from "./auth.js";
+import { roleOf, can } from "./rbac.js";
 
 const PORT = Number(process.env.PORT ?? 8080);
 
@@ -41,6 +42,7 @@ async function main(): Promise<void> {
     onShutdown: () => fabric.shutdown(),
   });
   const resolver = createPrincipalResolver();
+  const isAdmin = (req: IncomingMessage) => can(roleOf(resolver.resolve(req.headers.authorization)), "admin");
 
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
@@ -88,7 +90,15 @@ async function main(): Promise<void> {
       return;
     }
 
-    // --- Admin / control plane -------------------------------------------------
+    // --- Admin / control plane (admin role required) --------------------------
+    if (url.pathname === "/admin" || url.pathname === "/admin/json" || url.pathname.startsWith("/admin/")) {
+      if (!isAdmin(req)) {
+        res.writeHead(403, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "forbidden: admin role required" }));
+        return;
+      }
+    }
+
     if (req.method === "GET" && url.pathname === "/admin") {
       try {
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });

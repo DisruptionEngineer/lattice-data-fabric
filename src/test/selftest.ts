@@ -13,6 +13,7 @@ import { DeclarativeConnector, loadDeclarativeSpec } from "../connectors/declara
 import { EnvSecretStore, HttpSecretStore } from "../secrets.js";
 import { StripeClient } from "../billing/stripe.js";
 import { computeBill } from "../pricing.js";
+import { roleOf, can } from "../rbac.js";
 import { generateTraffic } from "../replay/generate.js";
 import { loadBilling } from "../replay/billing.js";
 import { simulate } from "../replay/simulate.js";
@@ -331,6 +332,15 @@ async function controlPlaneTests(): Promise<void> {
   check("control plane: flat pilot bill = $500", flat.dueUsd === 500, flat);
 }
 
+function rbacTests(): void {
+  console.log("== RBAC tests ==");
+  check("rbac: unknown principal defaults to viewer", roleOf("nobody") === "viewer", roleOf("nobody"));
+  check("rbac: admin principal resolves to admin", roleOf("admin") === "admin", roleOf("admin"));
+  check("rbac: admin clears the admin gate", can("admin", "admin") === true, can("admin", "admin"));
+  check("rbac: viewer is denied the admin gate", can("viewer", "admin") === false, can("viewer", "admin"));
+  check("rbac: operator clears operator but not admin", can("operator", "operator") === true && can("operator", "admin") === false, true);
+}
+
 function protocolTest(): Promise<void> {
   return new Promise((resolve) => {
     console.log("== MCP protocol test (stdio subprocess) ==");
@@ -439,6 +449,7 @@ function protocolTest(): Promise<void> {
   authTests();
   await secretStoreTests();
   await controlPlaneTests();
+  rbacTests();
   await protocolTest();
   console.log(failures === 0 ? "\nALL TESTS PASSED" : `\n${failures} TEST(S) FAILED`);
   process.exit(failures === 0 ? 0 : 1);
