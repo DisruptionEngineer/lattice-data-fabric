@@ -177,3 +177,104 @@ export function ingestVendorLogs(text: string): CaptureEvent[] {
     });
   });
 }
+
+// --- Agent tool-call logs (LangSmith / Langfuse / Helicone / OpenAI style) ---
+// The most common "agent log" a prospect can actually export: one JSONL line per
+// tool call, carrying {user_id, tool_name, tool_input, tool_output}. Source is
+// inferred from the tool name and freshness from the output rows; when those are
+// absent the event is marked freshness-unscored.
+
+function inferSourceFromTool(tool: string): string {
+  const t = tool.toLowerCase();
+  if (/salesforce|sfdc|(^|[^a-z])sf([^a-z]|$)/.test(t)) return "salesforce";
+  if (/hubspot|(^|[^a-z])hs([^a-z]|$)/.test(t)) return "hubspot";
+  if (/stripe/.test(t)) return "stripe";
+  if (/zendesk/.test(t)) return "zendesk";
+  if (/jira|atlassian/.test(t)) return "jira";
+  return "unknown";
+}
+
+function extractRowsFromAny(output: unknown): Row[] {
+  if (Array.isArray(output)) return output as Row[];
+  if (output && typeof output === "object") {
+    const o = output as Record<string, unknown>;
+    for (const k of ["rows", "records", "data", "results"]) {
+      if (Array.isArray(o[k])) return o[k] as Row[];
+    }
+  }
+  if (typeof output === "string") {
+    try {
+      return extractRowsFromAny(JSON.parse(output));
+    } catch {
+      /* not JSON */
+    }
+  }
+  return [];
+}
+
+function extractSqlShape(sql: string): { resource?: string; fields?: string[] } {
+  const from = /from\s+([a-zA-Z0-9_]+)/i.exec(sql);
+  const fields = /select\s+(.+?)\s+from\s+/i.exec(sql)?.[1]
+    ?.split(",")
+    .map((f) => f.trim())
+    .filter((f) => f && f !== "*");
+  return from ? { resource: from[1].toLowerCase(), fields } : {};
+}
+
+function inferResourceAndFields(input: unknown): { resource: string; fields?: string[] } {
+  if (typeof input === "string") {
+    return { resource: extractSqlShape(input).resource ?? "unknown", fields: extractSqlShape(input).fields };
+  }
+  if (input && typeof input === "object") {
+    const o = input as Record<string, unknown>;
+    if (typeof o.sql === "string") {
+      const s = extractSqlShape(o.sql);
+      return { resource: s.resource ?? "unknown", fields: s.fields };
+    }
+    for (const k of ["resource", "object", "table"]) {
+      if (typeof o[k] === "string") return { resource: o[k] };
+    }
+  }
+  return { resource: "unknown" };
+}
+
+/** Map agent tool-call logs (observability-export shape) into CaptureEvents. */
+export function ingestAgentToolCalls(text: string): CaptureEvent[] {
+  return parseJsonl(text).map((l) => {
+    const a = l as {
+      timestamp?: string | number;
+      time?: string | number;
+      at?: string;
+      user_id?: string;
+      user?: string;
+      principal?: string;
+      run_user?: string;
+      tool_name?: string;
+      tool?: string;
+      name?: string;
+      function?: { name?: string; arguments?: string };
+      input?: unknown;
+      tool_input?: unknown;
+      arguments?: unknown;
+      output?: unknown;
+      tool_output?: unknown;
+      result?: unknown;
+      asOf?: string;
+      updatedAt?: string;
+    };
+    const tool = a.tool_name ?? a.tool ?? a.name ?? a.function?.name ?? "unknown";
+    const input = a.input ?? a.tool_input ?? a.arguments ?? a.function?.arguments;
+    const output = a.output ?? a.tool_output ?? a.result;
+    const { resource, fields } = inferResourceAndFields(input);
+    const principal = a.user_id ?? a.user ?? a.principal ?? a.run_user;
+    return normalizeToCaptureEvent({
+      timestamp: a.timestamp ?? a.time ?? a.at,
+      principal,
+      source: inferSourceFromTool(tool),
+      resource,
+      fields,
+      rows: extractRowsFromAny(output),
+      asOf: a.asOf ?? a.updatedAt,
+    });
+  });
+}

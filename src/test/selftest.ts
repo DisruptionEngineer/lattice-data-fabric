@@ -15,7 +15,7 @@ import { generateTraffic } from "../replay/generate.js";
 import { loadBilling } from "../replay/billing.js";
 import { simulate } from "../replay/simulate.js";
 import { captureFromFabric } from "../replay/capture.js";
-import { ingestGatewayLogs, normalizeToCaptureEvent } from "../replay/ingest.js";
+import { ingestGatewayLogs, normalizeToCaptureEvent, ingestAgentToolCalls } from "../replay/ingest.js";
 
 let failures = 0;
 
@@ -207,6 +207,10 @@ function ingestTests(): void {
 
   const gateway = ingestGatewayLogs('{"time":"2026-12-07T09:00:00Z","host":"api.hubspot.com","path":"/crm/v3/objects/contacts","responseBody":{"records":[{"id":"1"}]}}\n');
   check("ingest: gateway log maps host -> source", gateway[0]?.source === "hubspot" && gateway[0]?.freshnessScored === true, gateway[0]);
+
+  const toolCall = ingestAgentToolCalls('{"timestamp":"2026-12-07T09:00:00Z","user_id":"alice","tool_name":"salesforce_query","tool_input":{"sql":"SELECT Id, Name FROM account LIMIT 5"},"tool_output":{"records":[{"Id":"1","LastModifiedDate":"2026-12-07T08:00:00Z"}]}}\n');
+  check("ingest: agent tool-call infers source + resource", toolCall[0]?.source === "salesforce" && toolCall[0]?.resource === "account", toolCall[0]);
+  check("ingest: agent tool-call extracts rows + freshness", toolCall[0]?.freshnessScored === true && toolCall[0]?.liveRows.length === 1, toolCall[0]);
 
   const models = loadBilling();
   check("billing: stripe is rate-limit + quotaScarce", models.some((m) => m.id === "stripe" && m.quotaScarce && m.billing === "rate-limit"), models.filter((m) => m.id === "stripe"));
