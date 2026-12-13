@@ -16,6 +16,7 @@ import { SalesforceConnector } from "./connectors/salesforce.js";
 import { HubspotConnector } from "./connectors/hubspot.js";
 import { StripeConnector } from "./connectors/stripe.js";
 import { DeclarativeConnector, loadDeclarativeSpec } from "./connectors/declarative.js";
+import { OAuthClient, OAuthTokenVault, loadOAuthProfiles, loadOAuthTokens } from "./oauth.js";
 import { ProxyGateway, loadProxyServers } from "./proxy/proxy.js";
 import { QuotaManager } from "./quota.js";
 import { loadBilling } from "./replay/billing.js";
@@ -49,6 +50,7 @@ export class Fabric {
   readonly audit = new AuditLog();
   readonly tokens = new FileTokenVault();
   readonly quota = new QuotaManager();
+  private readonly oauthVaults = new Map<string, OAuthTokenVault>();
   proxy!: ProxyGateway;
 
   private readonly connectors = new Map<string, Connector>();
@@ -100,7 +102,7 @@ export class Fabric {
       switch (s.type) {
         case "rest":
           connector = new RestConnector(s, (source, principal) =>
-            fabric.tokens.resolveBearer(source, principal)
+            fabric.resolveToken(source, principal)
           );
           break;
         case "relational":
@@ -111,22 +113,22 @@ export class Fabric {
           break;
         case "salesforce":
           connector = new SalesforceConnector(s, (source, principal) =>
-            fabric.tokens.resolveBearer(source, principal)
+            fabric.resolveToken(source, principal)
           );
           break;
         case "hubspot":
           connector = new HubspotConnector(s, (source, principal) =>
-            fabric.tokens.resolveBearer(source, principal)
+            fabric.resolveToken(source, principal)
           );
           break;
         case "stripe":
           connector = new StripeConnector(s, (source, principal) =>
-            fabric.tokens.resolveBearer(source, principal)
+            fabric.resolveToken(source, principal)
           );
           break;
         case "declarative":
           connector = new DeclarativeConnector(loadDeclarativeSpec(s.id), (source, principal) =>
-            fabric.tokens.resolveBearer(source, principal)
+            fabric.resolveToken(source, principal)
           );
           break;
       }
@@ -135,6 +137,27 @@ export class Fabric {
     for (const m of loadBilling()) {
       fabric.quota.setBudget(m.id, { dailyLimit: m.dailyLimit, rateLimitPerSec: m.rateLimitPerSec });
     }
+    const profiles = loadOAuthProfiles();
+    const storedTokens = loadOAuthTokens();
+    for (const [source, profile] of Object.entries(profiles)) {
+      const token = storedTokens[source];
+      if (!token) continue;
+      const client = new OAuthClient({
+        clientId: profile.clientId,
+        clientSecret: profile.clientSecret,
+        authorizationUrl: profile.authorizationUrl,
+        tokenUrl: profile.tokenUrl,
+        redirectUri: profile.redirectUri,
+        scopes: profile.scopes,
+      });
+      const vault = new OAuthTokenVault(client, source);
+      vault.store("default", token);
+      await vault.warm("default");
+      fabric.oauthVaults.set(source, vault);
+    }
+    setInterval(() => {
+      for (const vault of fabric.oauthVaults.values()) void vault.warm("default");
+    }, 10 * 60 * 1000).unref();
     fabric.proxy = new ProxyGateway(loadProxyServers(), fabric.audit, fabric.observability, fabric.quota);
     await fabric.proxy.start();
     return fabric;
@@ -327,6 +350,16 @@ export class Fabric {
     if (principal) return { flushed: this.cache.flushByPrincipal(principal) };
     if (source) return { flushed: this.cache.flushBySource(source) };
     return { flushed: 0 };
+  }
+
+  /** Resolve a source's bearer token: live OAuth vault first, then the file vault. */
+  private resolveToken(source: string, principal: string): string | undefined {
+    const vault = this.oauthVaults.get(source);
+    if (vault) {
+      const t = vault.resolveBearer(source, principal);
+      if (t) return t;
+    }
+    return this.tokens.resolveBearer(source, principal);
   }
 
   /** Live observability snapshot: cost + quota + freshness + health + proxy. */

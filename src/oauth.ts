@@ -8,6 +8,8 @@
 // the complete client; the live handshake is wired the moment those values exist.
 
 import { createHash, randomBytes } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import type { TokenVault } from "./tokens.js";
 
 function base64url(buf: Buffer): string {
@@ -105,18 +107,54 @@ export class OAuthTokenVault implements TokenVault {
     this.tokens.set(principal, record);
   }
 
+  /** Refresh the token for `principal` if it is within 60s of expiry. */
+  async warm(principal: string): Promise<boolean> {
+    const rec = this.tokens.get(principal);
+    if (!rec) return false;
+    if (Date.now() >= rec.expiresAt - 60_000 && rec.refreshToken) {
+      try {
+        const r = await this.client.refresh(rec.refreshToken);
+        this.store(principal, { ...r, refreshToken: r.refreshToken ?? rec.refreshToken });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return Date.now() < rec.expiresAt;
+  }
+
   resolveBearer(_source: string, principal: string): string | undefined {
     const rec = this.tokens.get(principal);
     if (!rec) return undefined;
-
-    // Refresh in the background when within 30s of expiry.
-    if (Date.now() >= rec.expiresAt - 30_000 && rec.refreshToken) {
-      void this.client
-        .refresh(rec.refreshToken)
-        .then((r) => this.store(principal, { ...r, refreshToken: r.refreshToken ?? rec.refreshToken }))
-        .catch(() => undefined);
-    }
-
     return Date.now() < rec.expiresAt ? rec.accessToken : undefined;
+  }
+}
+
+export interface OAuthProfile {
+  clientId: string;
+  clientSecret?: string;
+  authorizationUrl: string;
+  tokenUrl: string;
+  redirectUri: string;
+  scopes: string[];
+}
+
+export function loadOAuthProfiles(): Record<string, OAuthProfile> {
+  const file = resolve(process.env.LATTICE_HOME ?? process.cwd(), "config", "oauth.json");
+  if (!existsSync(file)) return {};
+  try {
+    return JSON.parse(readFileSync(file, "utf8")) as Record<string, OAuthProfile>;
+  } catch {
+    return {};
+  }
+}
+
+export function loadOAuthTokens(): Record<string, TokenRecord> {
+  const file = resolve(process.env.LATTICE_HOME ?? process.cwd(), "config", "oauth-tokens.json");
+  if (!existsSync(file)) return {};
+  try {
+    return JSON.parse(readFileSync(file, "utf8")) as Record<string, TokenRecord>;
+  } catch {
+    return {};
   }
 }
