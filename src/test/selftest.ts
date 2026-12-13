@@ -10,6 +10,7 @@ import { OAuthClient, OAuthTokenVault } from "../oauth.js";
 import { QuotaManager } from "../quota.js";
 import { createPrincipalResolver } from "../auth.js";
 import { DeclarativeConnector, loadDeclarativeSpec } from "../connectors/declarative.js";
+import { EnvSecretStore, HttpSecretStore } from "../secrets.js";
 import { generateTraffic } from "../replay/generate.js";
 import { loadBilling } from "../replay/billing.js";
 import { simulate } from "../replay/simulate.js";
@@ -282,6 +283,15 @@ function authTests(): void {
   check("auth: unknown token is not trusted", resolver.resolve("Bearer evil-token").startsWith("token:"), resolver.resolve("Bearer evil-token"));
 }
 
+async function secretStoreTests(): Promise<void> {
+  console.log("== Secret store (AKV) tests ==");
+  const env = new EnvSecretStore();
+  await env.put("LATTICE_TEST_SECRET", "x");
+  check("secrets: env store round-trips", (await env.get("LATTICE_TEST_SECRET")) === "x");
+  const http = new HttpSecretStore("https://example.vault.azure.net/");
+  check("secrets: AKV URL is well-formed", http.url("lattice-salesforce") === "https://example.vault.azure.net/secrets/lattice-salesforce?api-version=7.4", http.url("lattice-salesforce"));
+}
+
 function protocolTest(): Promise<void> {
   return new Promise((resolve) => {
     console.log("== MCP protocol test (stdio subprocess) ==");
@@ -388,6 +398,7 @@ function protocolTest(): Promise<void> {
   oauthTests();
   quotaTests();
   authTests();
+  await secretStoreTests();
   await protocolTest();
   console.log(failures === 0 ? "\nALL TESTS PASSED" : `\n${failures} TEST(S) FAILED`);
   process.exit(failures === 0 ? 0 : 1);
