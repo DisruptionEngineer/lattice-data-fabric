@@ -117,10 +117,23 @@ export async function execute(plan: Plan, ctx: ExecCtx): Promise<ExecutedQuery> 
 
     const quotaDecision = ctx.quota.acquire(fetch.source, ctx.principal);
     if (!quotaDecision.ok) {
-      throw new Error(
-        `quota refused for '${fetch.source}': ${quotaDecision.reason}` +
-          (quotaDecision.retryAfterMs ? ` (retry in ${Math.round(quotaDecision.retryAfterMs / 1000)}s)` : "")
-      );
+      // Queue short rate-limit waits (bounded wait + retry); shed budget exhaustion.
+      const QUEUE_MAX_MS = 5000;
+      if (quotaDecision.queueable && quotaDecision.retryAfterMs && quotaDecision.retryAfterMs <= QUEUE_MAX_MS) {
+        await new Promise((r) => setTimeout(r, quotaDecision.retryAfterMs));
+        const retried = ctx.quota.acquire(fetch.source, ctx.principal);
+        if (!retried.ok) {
+          throw new Error(
+            `quota refused for '${fetch.source}': ${retried.reason}` +
+              (retried.retryAfterMs ? ` (retry in ${Math.round(retried.retryAfterMs / 1000)}s)` : "")
+          );
+        }
+      } else {
+        throw new Error(
+          `quota refused for '${fetch.source}': ${quotaDecision.reason}` +
+            (quotaDecision.retryAfterMs ? ` (retry in ${Math.round(quotaDecision.retryAfterMs / 1000)}s)` : "")
+        );
+      }
     }
 
     const result: QueryResult = await connector.query({
