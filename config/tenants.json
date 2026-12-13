@@ -1,0 +1,10 @@
+[
+  {
+    "id": "demo",
+    "name": "Demo Tenant",
+    "email": "demo@example.com",
+    "plan": "pilot",
+    "status": "active",
+    "createdAt": "2026-12-13T00:00:00Z"
+  }
+]

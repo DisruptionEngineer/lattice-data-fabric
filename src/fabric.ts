@@ -21,6 +21,8 @@ import { ProxyGateway, loadProxyServers } from "./proxy/proxy.js";
 import { QuotaManager } from "./quota.js";
 import { loadBilling } from "./replay/billing.js";
 import { loadPricing, computeBill } from "./pricing.js";
+import { loadTenants, upsertTenant, type Tenant } from "./tenants.js";
+import { createStripeClient } from "./billing/stripe.js";
 import { seedTables } from "./demo/data.js";
 import { startMockVendor } from "./demo/vendor.js";
 import { startMockSalesforce } from "./demo/salesforce-vendor.js";
@@ -362,6 +364,74 @@ export class Fabric {
     const plan = pricing.plans.find((p) => p.id === pricing.activePlan) ?? pricing.plans[0];
     const savings = this.savingsReport();
     return { pricing, plan, savings, bill: computeBill(plan, savings) };
+  }
+
+  /** Control plane: tenants, their plans + usage + bills, and Stripe mode. */
+  controlPlane() {
+    const tenants = loadTenants();
+    const pricing = loadPricing();
+    const stripe = createStripeClient();
+    const rows = tenants.map((t) => {
+      const plan = pricing.plans.find((p) => p.id === t.plan) ?? pricing.plans[0];
+      const usage = t.usage ?? { callsAvoided: 0, dollarsAvoided: 0, reportedAt: "" };
+      return { tenant: t, plan, usage, bill: computeBill(plan, usage) };
+    });
+    return { tenants, rows, pricing, stripe: { mode: stripe.mock ? "mock" : "live" } };
+  }
+
+  /** Provision a tenant: Stripe customer + subscription (flat) or customer (share). */
+  async provisionTenant(id: string, name: string, email: string, planId: string): Promise<Tenant> {
+    const pricing = loadPricing();
+    const plan = pricing.plans.find((p) => p.id === planId) ?? pricing.plans[0];
+    const stripe = createStripeClient();
+    const customer = await stripe.createCustomer(name, email);
+    let subscriptionId: string | undefined;
+    let itemId: string | undefined;
+    if (plan.monthlyUsd) {
+      const product = await stripe.createProduct(`${name} — ${plan.name}`);
+      const price = await stripe.createPrice(product.id, Math.round(plan.monthlyUsd * 100), "month");
+      const sub = await stripe.createSubscription(customer.id, price.id);
+      subscriptionId = sub.id;
+      itemId = sub.itemId;
+    }
+    const tenant: Tenant = {
+      id,
+      name,
+      email,
+      plan: plan.id,
+      status: "active",
+      stripeCustomerId: customer.id,
+      stripeSubscriptionId: subscriptionId,
+      stripeSubscriptionItemId: itemId,
+      createdAt: new Date().toISOString(),
+    };
+    upsertTenant(tenant);
+    return tenant;
+  }
+
+  /** Draft a one-off Stripe invoice for a tenant (flat pilot fee). */
+  async invoiceTenant(id: string, amountUsd?: number): Promise<{ invoiceId: string; tenant: Tenant }> {
+    const tenant = loadTenants().find((t) => t.id === id);
+    if (!tenant) throw new Error(`no tenant '${id}'`);
+    if (!tenant.stripeCustomerId) throw new Error(`tenant '${id}' has no Stripe customer — provision it first`);
+    const pricing = loadPricing();
+    const plan = pricing.plans.find((p) => p.id === tenant.plan) ?? pricing.plans[0];
+    const amount = Math.round((amountUsd ?? plan.monthlyUsd ?? 0) * 100);
+    const stripe = createStripeClient();
+    const inv = await stripe.createInvoice(tenant.stripeCustomerId, amount, `${plan.name} — ${tenant.name}`);
+    return { invoiceId: inv.id, tenant };
+  }
+
+  /** Record a tenant's usage and report metered usage to Stripe (share-of-savings). */
+  async reportTenantUsage(id: string, callsAvoided: number, dollarsAvoided: number): Promise<Tenant> {
+    const tenant = loadTenants().find((t) => t.id === id);
+    if (!tenant) throw new Error(`no tenant '${id}'`);
+    tenant.usage = { callsAvoided, dollarsAvoided, reportedAt: new Date().toISOString() };
+    upsertTenant(tenant);
+    if (tenant.stripeSubscriptionItemId) {
+      await createStripeClient().reportUsage(tenant.stripeSubscriptionItemId, callsAvoided);
+    }
+    return tenant;
   }
 
   auditLog(limit = 200) {

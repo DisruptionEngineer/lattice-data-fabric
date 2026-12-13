@@ -11,6 +11,8 @@ import { QuotaManager } from "../quota.js";
 import { createPrincipalResolver } from "../auth.js";
 import { DeclarativeConnector, loadDeclarativeSpec } from "../connectors/declarative.js";
 import { EnvSecretStore, HttpSecretStore } from "../secrets.js";
+import { StripeClient } from "../billing/stripe.js";
+import { computeBill } from "../pricing.js";
 import { generateTraffic } from "../replay/generate.js";
 import { loadBilling } from "../replay/billing.js";
 import { simulate } from "../replay/simulate.js";
@@ -314,6 +316,21 @@ async function secretStoreTests(): Promise<void> {
   check("secrets: AKV URL is well-formed", http.url("lattice-salesforce") === "https://example.vault.azure.net/secrets/lattice-salesforce?api-version=7.4", http.url("lattice-salesforce"));
 }
 
+async function controlPlaneTests(): Promise<void> {
+  console.log("== Control plane + Stripe (mock) tests ==");
+  const stripe = new StripeClient({ secretKey: "mock_key", mock: true });
+  const c = await stripe.createCustomer("Acme", "a@b.com");
+  const price = await stripe.createPrice((await stripe.createProduct("Acme — Pilot")).id, 50000);
+  const sub = await stripe.createSubscription(c.id, price.id);
+  await stripe.reportUsage(sub.itemId, 8000);
+  check("stripe: customer + subscription provisioned (mock)", c.id.includes("mock") && sub.id.includes("mock"), { c, sub });
+  check("stripe: metered usage reported", stripe.reportedUsage.get(sub.itemId) === 8000, [...stripe.reportedUsage.entries()]);
+  const share = computeBill({ id: "enterprise", name: "Enterprise", shareOfSavings: 0.3 }, { dollarsAvoided: 1200, callsAvoided: 200000 });
+  check("control plane: share-of-savings bill = 30% of savings", share.dueUsd === 360, share);
+  const flat = computeBill({ id: "pilot", name: "Pilot", monthlyUsd: 500 }, { dollarsAvoided: 12.5, callsAvoided: 8000 });
+  check("control plane: flat pilot bill = $500", flat.dueUsd === 500, flat);
+}
+
 function protocolTest(): Promise<void> {
   return new Promise((resolve) => {
     console.log("== MCP protocol test (stdio subprocess) ==");
@@ -421,6 +438,7 @@ function protocolTest(): Promise<void> {
   quotaTests();
   authTests();
   await secretStoreTests();
+  await controlPlaneTests();
   await protocolTest();
   console.log(failures === 0 ? "\nALL TESTS PASSED" : `\n${failures} TEST(S) FAILED`);
   process.exit(failures === 0 ? 0 : 1);

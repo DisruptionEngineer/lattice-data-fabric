@@ -1,7 +1,7 @@
 // Streamable-HTTP MCP transport: the same fabric served over POST /mcp so it can
 // be hosted as a service (Docker, any cloud), not just spawned over stdio.
 
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage } from "node:http";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Fabric } from "./fabric.js";
@@ -11,6 +11,15 @@ import type { RpcMessage } from "./mcp/protocol.js";
 import { createPrincipalResolver } from "./auth.js";
 
 const PORT = Number(process.env.PORT ?? 8080);
+
+function readBody(req: IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => resolve(body));
+    req.on("error", reject);
+  });
+}
 
 async function main(): Promise<void> {
   const fabric = await Fabric.start();
@@ -74,6 +83,73 @@ async function main(): Promise<void> {
         })
         .catch((e) => {
           res.writeHead(500, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: String(e) }));
+        });
+      return;
+    }
+
+    // --- Admin / control plane -------------------------------------------------
+    if (req.method === "GET" && url.pathname === "/admin") {
+      try {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(fabric.controlPlane(), null, 2));
+      } catch (e) {
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: String(e) }));
+      }
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/admin/tenants") {
+      readBody(req)
+        .then((body) => {
+          const b = JSON.parse(body || "{}") as { id?: string; name?: string; email?: string; plan?: string };
+          return fabric.provisionTenant(b.id ?? "", b.name ?? b.id ?? "", b.email ?? "", b.plan ?? "pilot");
+        })
+        .then((tenant) => {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify(tenant, null, 2));
+        })
+        .catch((e) => {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: String(e) }));
+        });
+      return;
+    }
+
+    const invoiceMatch = url.pathname.match(/^\/admin\/tenants\/([^/]+)\/invoice$/);
+    if (req.method === "POST" && invoiceMatch) {
+      const id = decodeURIComponent(invoiceMatch[1]);
+      readBody(req)
+        .then((body) => {
+          const b = JSON.parse(body || "{}") as { amountUsd?: number };
+          return fabric.invoiceTenant(id, b.amountUsd);
+        })
+        .then((r) => {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify(r, null, 2));
+        })
+        .catch((e) => {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: String(e) }));
+        });
+      return;
+    }
+
+    const usageMatch = url.pathname.match(/^\/admin\/tenants\/([^/]+)\/usage$/);
+    if (req.method === "POST" && usageMatch) {
+      const id = decodeURIComponent(usageMatch[1]);
+      readBody(req)
+        .then((body) => {
+          const b = JSON.parse(body || "{}") as { callsAvoided?: number; dollarsAvoided?: number };
+          return fabric.reportTenantUsage(id, b.callsAvoided ?? 0, b.dollarsAvoided ?? 0);
+        })
+        .then((tenant) => {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify(tenant, null, 2));
+        })
+        .catch((e) => {
+          res.writeHead(400, { "Content-Type": "application/json" });
           res.end(JSON.stringify({ error: String(e) }));
         });
       return;
