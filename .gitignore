@@ -4,6 +4,7 @@ dist/
 .DS_Store
 config/tokens.json
 config/oauth.json
+config/pkce.json
 data/audit.jsonl
 data/traffic.jsonl
 data/capture-test.jsonl

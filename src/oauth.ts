@@ -7,7 +7,22 @@
 // redirect URI, scopes) that only the account owner can register. This module is
 // the complete client; the live handshake is wired the moment those values exist.
 
+import { createHash, randomBytes } from "node:crypto";
 import type { TokenVault } from "./tokens.js";
+
+function base64url(buf: Buffer): string {
+  return buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** PKCE code verifier: a 32-byte random value, base64url-encoded. */
+export function generateCodeVerifier(): string {
+  return base64url(randomBytes(32));
+}
+
+/** PKCE code challenge: base64url(SHA-256(verifier)). */
+export function codeChallengeFromVerifier(verifier: string): string {
+  return base64url(createHash("sha256").update(verifier).digest());
+}
 
 export interface OAuthClientOptions {
   clientId: string;
@@ -28,14 +43,18 @@ export interface TokenRecord {
 export class OAuthClient {
   constructor(readonly options: OAuthClientOptions) {}
 
-  /** Build the authorization URL a user opens to grant read-only access. */
-  authorizeUrl(state: string): string {
+  /** Build the authorization URL; include PKCE params when a verifier is supplied. */
+  authorizeUrl(state: string, verifier?: string): string {
     const url = new URL(this.options.authorizationUrl);
     url.searchParams.set("response_type", "code");
     url.searchParams.set("client_id", this.options.clientId);
     url.searchParams.set("redirect_uri", this.options.redirectUri);
     url.searchParams.set("scope", this.options.scopes.join(" "));
     url.searchParams.set("state", state);
+    if (verifier) {
+      url.searchParams.set("code_challenge", codeChallengeFromVerifier(verifier));
+      url.searchParams.set("code_challenge_method", "S256");
+    }
     return url.toString();
   }
 
@@ -59,8 +78,13 @@ export class OAuthClient {
     };
   }
 
-  exchangeCode(code: string): Promise<TokenRecord> {
-    return this.tokenRequest({ grant_type: "authorization_code", code, redirect_uri: this.options.redirectUri });
+  exchangeCode(code: string, verifier?: string): Promise<TokenRecord> {
+    return this.tokenRequest({
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: this.options.redirectUri,
+      ...(verifier ? { code_verifier: verifier } : {}),
+    });
   }
 
   refresh(refreshToken: string): Promise<TokenRecord> {

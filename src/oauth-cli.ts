@@ -1,9 +1,9 @@
-// OAuth CLI: generate an authorization URL and exchange a code for tokens,
-// driven by config/oauth.json profiles.
+// OAuth CLI: generate an authorization URL (with PKCE) and exchange a code for
+// tokens, driven by config/oauth.json profiles.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { OAuthClient } from "./oauth.js";
+import { OAuthClient, generateCodeVerifier } from "./oauth.js";
 
 function loadProfiles(): Record<string, {
   clientId: string;
@@ -16,6 +16,10 @@ function loadProfiles(): Record<string, {
   const file = resolve(process.env.LATTICE_HOME ?? process.cwd(), "config", "oauth.json");
   if (!existsSync(file)) throw new Error("no config/oauth.json");
   return JSON.parse(readFileSync(file, "utf8"));
+}
+
+function pkceFile(): string {
+  return resolve(process.env.LATTICE_HOME ?? process.cwd(), "config", "pkce.json");
 }
 
 async function main(): Promise<void> {
@@ -34,9 +38,15 @@ async function main(): Promise<void> {
   });
 
   if (cmd === "authorize") {
-    process.stdout.write(client.authorizeUrl("lattice-" + Date.now()) + "\n");
+    const state = "lattice-" + Date.now();
+    const verifier = generateCodeVerifier();
+    writeFileSync(pkceFile(), JSON.stringify({ state, verifier }));
+    process.stdout.write(client.authorizeUrl(state, verifier) + "\n");
   } else if (cmd === "exchange" && code) {
-    const token = await client.exchangeCode(code);
+    const pkce = existsSync(pkceFile())
+      ? (JSON.parse(readFileSync(pkceFile(), "utf8")) as { verifier?: string })
+      : {};
+    const token = await client.exchangeCode(code, pkce.verifier);
     process.stdout.write(JSON.stringify(token, null, 2) + "\n");
   } else {
     process.stderr.write("usage: oauth-cli <authorize|exchange> <source> [code]\n");
