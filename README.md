@@ -45,6 +45,8 @@ Docker: `docker build -t lattice . && docker run -p 8080:8080 lattice` (health a
 `/health`, MCP at `POST /mcp`). Every push runs `npm ci && npm run build && npm test`
 in GitHub Actions (`.github/workflows/ci.yml`).
 
+**Live instance:** https://lattice-data-fabric.fly.dev/mcp (deployed via `fly.toml`).
+
 `npm run demo` is the fastest way to see the whole idea in action: a three-way
 federated join across a SaaS CRM, an on-prem billing DB, and a CSV file drop —
 with the stale duplicate copy deliberately ignored.
