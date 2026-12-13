@@ -6,6 +6,7 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Fabric } from "../fabric.js";
 import { AuditLog } from "../audit.js";
+import { OAuthClient, OAuthTokenVault } from "../oauth.js";
 import { generateTraffic } from "../replay/generate.js";
 import { loadBilling } from "../replay/billing.js";
 import { simulate } from "../replay/simulate.js";
@@ -192,6 +193,31 @@ function auditTamperTest(): void {
   rmSync(path, { force: true });
 }
 
+function oauthTests(): void {
+  console.log("== OAuth client tests ==");
+  const client = new OAuthClient({
+    clientId: "cid",
+    clientSecret: "secret",
+    authorizationUrl: "https://login.example.com/authorize",
+    tokenUrl: "https://login.example.com/token",
+    redirectUri: "https://app.example.com/cb",
+    scopes: ["read"],
+  });
+  const url = new URL(client.authorizeUrl("state123"));
+  check(
+    "oauth: authorizeUrl carries code + scope + state",
+    url.searchParams.get("response_type") === "code" &&
+      url.searchParams.get("scope") === "read" &&
+      url.searchParams.get("state") === "state123",
+    url.toString()
+  );
+  const vault = new OAuthTokenVault(client, "salesforce");
+  vault.store("alice", { accessToken: "tok-a", refreshToken: "r-a", expiresAt: Date.now() + 600_000 });
+  check("oauth: resolves a live token", vault.resolveBearer("salesforce", "alice") === "tok-a", vault.resolveBearer("salesforce", "alice"));
+  vault.store("bob", { accessToken: "tok-b", expiresAt: Date.now() - 1000 });
+  check("oauth: expired token returns undefined", vault.resolveBearer("salesforce", "bob") === undefined, vault.resolveBearer("salesforce", "bob"));
+}
+
 function protocolTest(): Promise<void> {
   return new Promise((resolve) => {
     console.log("== MCP protocol test (stdio subprocess) ==");
@@ -295,6 +321,7 @@ function protocolTest(): Promise<void> {
   replayTests();
   ingestTests();
   auditTamperTest();
+  oauthTests();
   await protocolTest();
   console.log(failures === 0 ? "\nALL TESTS PASSED" : `\n${failures} TEST(S) FAILED`);
   process.exit(failures === 0 ? 0 : 1);

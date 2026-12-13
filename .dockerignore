@@ -1,0 +1,9 @@
+.git
+node_modules
+dist
+*.log
+config/tokens.json
+data/audit.jsonl
+data/traffic.jsonl
+data/capture-test.jsonl
+data/audit-test.jsonl

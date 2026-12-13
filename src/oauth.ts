@@ -1,0 +1,98 @@
+// Real OAuth client (authorization-code + refresh) and an OAuthTokenVault that
+// plugs into the token-vault interface. This is the Cycle 2 replacement for the
+// file-backed dev vault: it exchanges a code for tokens and refreshes on expiry,
+// so each principal runs under its own live SaaS identity.
+//
+// The authorization flow itself requires a vendor OAuth app (client id/secret,
+// redirect URI, scopes) that only the account owner can register. This module is
+// the complete client; the live handshake is wired the moment those values exist.
+
+import type { TokenVault } from "./tokens.js";
+
+export interface OAuthClientOptions {
+  clientId: string;
+  clientSecret?: string;
+  authorizationUrl: string;
+  tokenUrl: string;
+  redirectUri: string;
+  scopes: string[];
+}
+
+export interface TokenRecord {
+  accessToken: string;
+  refreshToken?: string;
+  /** Epoch ms at which the access token expires. */
+  expiresAt: number;
+}
+
+export class OAuthClient {
+  constructor(readonly options: OAuthClientOptions) {}
+
+  /** Build the authorization URL a user opens to grant read-only access. */
+  authorizeUrl(state: string): string {
+    const url = new URL(this.options.authorizationUrl);
+    url.searchParams.set("response_type", "code");
+    url.searchParams.set("client_id", this.options.clientId);
+    url.searchParams.set("redirect_uri", this.options.redirectUri);
+    url.searchParams.set("scope", this.options.scopes.join(" "));
+    url.searchParams.set("state", state);
+    return url.toString();
+  }
+
+  private async tokenRequest(params: Record<string, string>): Promise<TokenRecord> {
+    const body = new URLSearchParams({
+      client_id: this.options.clientId,
+      ...(this.options.clientSecret ? { client_secret: this.options.clientSecret } : {}),
+      ...params,
+    });
+    const res = await fetch(this.options.tokenUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString(),
+    });
+    if (!res.ok) throw new Error(`OAuth token request failed: HTTP ${res.status}`);
+    const data = (await res.json()) as { access_token: string; refresh_token?: string; expires_in?: number };
+    return {
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000,
+    };
+  }
+
+  exchangeCode(code: string): Promise<TokenRecord> {
+    return this.tokenRequest({ grant_type: "authorization_code", code, redirect_uri: this.options.redirectUri });
+  }
+
+  refresh(refreshToken: string): Promise<TokenRecord> {
+    return this.tokenRequest({ grant_type: "refresh_token", refresh_token: refreshToken });
+  }
+}
+
+/** A TokenVault backed by OAuth: resolves a principal's token, refreshing near expiry. */
+export class OAuthTokenVault implements TokenVault {
+  private readonly tokens = new Map<string, TokenRecord>();
+
+  constructor(
+    private readonly client: OAuthClient,
+    private readonly sourceId: string
+  ) {}
+
+  store(principal: string, record: TokenRecord): void {
+    this.tokens.set(principal, record);
+  }
+
+  resolveBearer(_source: string, principal: string): string | undefined {
+    const rec = this.tokens.get(principal);
+    if (!rec) return undefined;
+
+    // Refresh in the background when within 30s of expiry.
+    if (Date.now() >= rec.expiresAt - 30_000 && rec.refreshToken) {
+      void this.client
+        .refresh(rec.refreshToken)
+        .then((r) => this.store(principal, { ...r, refreshToken: r.refreshToken ?? rec.refreshToken }))
+        .catch(() => undefined);
+    }
+
+    return Date.now() < rec.expiresAt ? rec.accessToken : undefined;
+  }
+}

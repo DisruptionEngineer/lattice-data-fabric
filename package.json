@@ -12,6 +12,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
+    "start:http": "node dist/http.js",
     "dev": "tsc -p tsconfig.json && node dist/index.js",
     "demo": "tsc -p tsconfig.json && node dist/demo/run.js",
     "replay": "tsc -p tsconfig.json && node dist/replay/run.js",
