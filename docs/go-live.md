@@ -12,6 +12,10 @@
 - [x] **Landing page** — served at the Fly domain root and GitHub Pages
 - [x] **Outreach copy** — `docs/launch.md`, `docs/outreach-drafts.md`, `docs/leads.md`
 - [x] **LinkedIn post** — posted (public, build-in-public)
+- [x] **Quota enforcement** — token-bucket rate limit + 24h budget + priority reserve
+- [x] **Authenticated principals** — caller derived from bearer token, not a tool arg
+- [x] **Declarative connector engine** — crm/hubspot/stripe as JSON specs
+- [x] **Live observability** — `/status` (JSON) + `/dashboard` (HTML) endpoints
 
 ## ⏳ Pending — needs a human account (the "only you can press" list)
 

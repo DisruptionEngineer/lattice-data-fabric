@@ -1,0 +1,17 @@
+{
+  "id": "hubspot",
+  "label": "HubSpot (declarative connector)",
+  "endpoint": "http://127.0.0.1:18082",
+  "auth": { "type": "bearer", "secretRef": { "kind": "env", "key": "HUBSPOT_API_TOKEN" } },
+  "resource": {
+    "listPath": "/crm/v3/objects/{resource}",
+    "listEnvelope": "results",
+    "projectionParam": "properties",
+    "pagination": { "style": "cursor", "limitParam": "limit", "cursorParam": "after", "nextField": "paging.next.after" }
+  },
+  "primaryKey": "id",
+  "updatedAtField": "updatedAt",
+  "egressCostPerGiB": 0.09,
+  "cacheEligible": true,
+  "quotaScarce": true
+}

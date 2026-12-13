@@ -322,6 +322,18 @@ export class Fabric {
     return this.audit.verify();
   }
 
+  /** Live observability snapshot: cost + quota + freshness + health + proxy. */
+  async status() {
+    return {
+      fabric: this.catalog.spec.fabric,
+      principal: this.defaultPrincipal,
+      cost: this.costReport(),
+      freshness: this.freshness(),
+      health: await this.health(),
+      proxy: this.proxyTools(),
+    };
+  }
+
   proxyTools() {
     return this.proxy.listServers();
   }

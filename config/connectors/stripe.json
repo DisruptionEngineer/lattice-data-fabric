@@ -1,0 +1,15 @@
+{
+  "id": "stripe",
+  "label": "Stripe (declarative connector)",
+  "endpoint": "http://127.0.0.1:18083",
+  "auth": { "type": "bearer", "secretRef": { "kind": "env", "key": "STRIPE_API_TOKEN" } },
+  "resource": {
+    "listPath": "/v1/{resource}",
+    "listEnvelope": "data",
+    "pagination": { "style": "none", "limitParam": "limit" }
+  },
+  "primaryKey": "id",
+  "egressCostPerGiB": 0.0,
+  "cacheEligible": true,
+  "quotaScarce": true
+}

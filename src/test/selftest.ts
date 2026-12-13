@@ -155,6 +155,17 @@ async function engineTests(): Promise<void> {
   });
   check("declarative: spec-driven EMEA customers = 2", dres.rows.length === 2, dres.rows);
 
+  const declHs = new DeclarativeConnector(loadDeclarativeSpec("hubspot"));
+  const hsRows = await declHs.query({ source: "hubspot", resource: "contacts", fields: ["id", "firstname"] });
+  check("declarative: hubspot spec returns 5 contacts", hsRows.rows.length === 5, hsRows.rows.length);
+
+  const declSt = new DeclarativeConnector(loadDeclarativeSpec("stripe"));
+  const stRows = await declSt.query({ source: "stripe", resource: "invoices", fields: ["id", "status"], predicate: { kind: "cmp", field: "status", op: "=", value: "paid" } });
+  check("declarative: stripe spec returns 4 paid invoices", stRows.rows.length === 4, stRows.rows.length);
+
+  const status = await fabric.status();
+  check("status: live snapshot has health + freshness + quota", Array.isArray(status.health) && Array.isArray(status.freshness) && Array.isArray(status.cost.quota));
+
   await fabric.shutdown();
 }
 

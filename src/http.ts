@@ -48,6 +48,34 @@ async function main(): Promise<void> {
       return;
     }
 
+    if (req.method === "GET" && url.pathname === "/status") {
+      void fabric
+        .status()
+        .then((s) => {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify(s, null, 2));
+        })
+        .catch((e) => {
+          res.writeHead(500, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: String(e) }));
+        });
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/dashboard") {
+      void fabric
+        .status()
+        .then((s) => {
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(renderDashboard(s));
+        })
+        .catch((e) => {
+          res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(`<h1>error</h1><pre>${String(e)}</pre>`);
+        });
+      return;
+    }
+
     if (req.method === "POST" && url.pathname === "/mcp") {
       let body = "";
       req.on("data", (c: Buffer) => (body += c.toString()));
@@ -86,3 +114,57 @@ main().catch((e) => {
   process.stderr.write(`[lattice] fatal: ${e instanceof Error ? e.stack ?? e.message : String(e)}\n`);
   process.exit(1);
 });
+
+// ---------------------------------------------------------------------------
+// Live dashboard (server-rendered HTML from the status snapshot)
+// ---------------------------------------------------------------------------
+
+type Status = Awaited<ReturnType<Fabric["status"]>>;
+
+function esc(s: unknown): string {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+}
+
+function renderDashboard(s: Status): string {
+  const rows = s.health.map((h) => {
+    const q = s.cost.quota.find((x) => x.source === h.source);
+    const b = s.cost.bySource.find((x) => x.source === h.source);
+    return `<tr>
+      <td>${esc(h.source)}</td>
+      <td>${h.ok ? "🟢" : "🔴"}</td>
+      <td>${esc(h.latencyMs)}ms</td>
+      <td>${q ? `${q.used24h}/${q.dailyLimit}` : "—"}</td>
+      <td>${q ? q.remaining : "—"}</td>
+      <td>${b ? `${b.cacheHits} hit / ${b.cacheMisses} miss` : "—"}</td>
+      <td>${b ? `$${b.estimatedEgressCost.toExponential(1)}` : "—"}</td>
+    </tr>`;
+  }).join("");
+
+  const freshness = s.freshness.map((f) => `<tr>
+    <td>${esc(f.entity)}</td><td>${esc(f.source)}</td>
+    <td>${f.status === "fresh" ? "🟢 fresh" : f.status === "stale" ? "🔴 stale" : "⚪ unknown"}</td>
+    <td>${f.ageSeconds == null ? "—" : `${f.ageSeconds}s`}</td>
+  </tr>`).join("");
+
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Lattice — live</title>
+<style>
+ body{font-family:system-ui,sans-serif;background:#0b0f14;color:#e6edf3;padding:32px}
+ table{border-collapse:collapse;width:100%;margin:12px 0}
+ th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #232a35}
+ th{color:#8b949e}
+ h1{font-size:1.6rem} h2{font-size:1.1rem;margin-top:24px}
+ .muted{color:#8b949e}
+</style></head><body>
+<h1>Lattice — ${esc(s.fabric.name)}</h1>
+<p class="muted">principal: ${esc(s.principal)} · api calls: ${s.cost.totals.apiCalls} · cache hit rate: ${(s.cost.totals.cacheHitRate * 100).toFixed(0)}%</p>
+<h2>Sources</h2>
+<table><thead><tr><th>source</th><th>health</th><th>latency</th><th>quota (24h)</th><th>remaining</th><th>cache</th><th>egress</th></tr></thead>
+<tbody>${rows}</tbody></table>
+<h2>Freshness</h2>
+<table><thead><tr><th>entity</th><th>source</th><th>status</th><th>age</th></tr></thead>
+<tbody>${freshness}</tbody></table>
+<h2>Proxy</h2>
+<table><thead><tr><th>server</th><th>read-only tools</th></tr></thead>
+<tbody>${s.proxy.map((p) => `<tr><td>${esc(p.id)}</td><td>${esc(p.readOnlyTools.join(", "))}</td></tr>`).join("")}</tbody></table>
+</body></html>`;
+}
