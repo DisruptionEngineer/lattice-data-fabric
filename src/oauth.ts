@@ -124,7 +124,9 @@ export class OAuthTokenVault implements TokenVault {
   }
 
   resolveBearer(_source: string, principal: string): string | undefined {
-    const rec = this.tokens.get(principal);
+    // A single integration-user token (stored under "default") serves any
+    // principal until per-user OAuth tokens exist for each one.
+    const rec = this.tokens.get(principal) ?? this.tokens.get("default");
     if (!rec) return undefined;
     return Date.now() < rec.expiresAt ? rec.accessToken : undefined;
   }
