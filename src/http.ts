@@ -10,6 +10,7 @@ import { createDispatcher } from "./mcp/dispatch.js";
 import type { RpcMessage } from "./mcp/protocol.js";
 import { createPrincipalResolver } from "./auth.js";
 import { roleOf, can } from "./rbac.js";
+import { startRecurring } from "./recurring.js";
 
 const PORT = Number(process.env.PORT ?? 8080);
 
@@ -43,6 +44,7 @@ async function main(): Promise<void> {
   });
   const resolver = createPrincipalResolver();
   const isAdmin = (req: IncomingMessage) => can(roleOf(resolver.resolve(req.headers.authorization)), "admin");
+  startRecurring(fabric);
 
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
@@ -62,17 +64,26 @@ async function main(): Promise<void> {
     if (req.method === "GET" && url.pathname === "/callback") {
       const code = url.searchParams.get("code") ?? "";
       const err = url.searchParams.get("error") ?? "";
+      const state = url.searchParams.get("state") ?? "";
+      const source = state.split(":")[0] || "salesforce";
+      const page = (title: string, body: string) =>
+        `<!doctype html><html><head><meta charset="utf-8"><title>OAuth — ${title}</title></head>` +
+        `<body style="font-family:system-ui;background:#0b0f14;color:#e6edf3;padding:40px"><h1>${title}</h1><p>${body}</p></body></html>`;
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      res.end(
-        `<!doctype html><html><head><meta charset="utf-8"><title>OAuth callback</title></head>` +
-          `<body style="font-family:system-ui;background:#0b0f14;color:#e6edf3;padding:40px">` +
-          (err
-            ? `<h1>Error</h1><p>${esc(err)}</p>`
-            : code
-              ? `<h1>Authorization code</h1><p>Copy this code and paste it back to finish:</p><pre style="background:#010409;padding:14px;border-radius:8px">${esc(code)}</pre>`
-              : `<h1>No code</h1>`) +
-          `</body></html>`
-      );
+      if (err) {
+        res.end(page("Error", esc(err)));
+        return;
+      }
+      if (!code) {
+        res.end(page("No code", "No authorization code was returned."));
+        return;
+      }
+      void fabric
+        .exchangeOAuthCode(source, code)
+        .then(() =>
+          res.end(page("Connected", `'${esc(source)}' is now connected. Close this tab and return to onboarding.`))
+        )
+        .catch((e) => res.end(page("Error", esc(e))));
       return;
     }
 
@@ -87,6 +98,43 @@ async function main(): Promise<void> {
           res.writeHead(500, { "Content-Type": "application/json" });
           res.end(JSON.stringify({ error: String(e) }));
         });
+      return;
+    }
+
+    // --- Self-serve onboarding -------------------------------------------------
+    if (req.method === "GET" && url.pathname === "/onboard") {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(renderOnboard());
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/onboard/signup") {
+      readBody(req)
+        .then((body) => {
+          const b = JSON.parse(body || "{}") as { id?: string; name?: string; email?: string; plan?: string };
+          return fabric.provisionTenant(b.id ?? `t-${Date.now()}`, b.name ?? "", b.email ?? "", b.plan ?? "pilot");
+        })
+        .then((tenant) => {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify(tenant, null, 2));
+        })
+        .catch((e) => {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: String(e) }));
+        });
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/onboard/connect") {
+      const source = url.searchParams.get("source") ?? "salesforce";
+      try {
+        const authUrl = fabric.authorizeUrl(source);
+        res.writeHead(302, { Location: authUrl });
+        res.end();
+      } catch (e) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: String(e) }));
+      }
       return;
     }
 
@@ -366,6 +414,45 @@ async function provision(e){
   const body = { id: f.get("id"), name: f.get("name"), email: f.get("email"), plan: f.get("plan") };
   const r = await fetch("/admin/tenants", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body) });
   document.getElementById("msg").textContent = r.ok ? "provisioned — reload to see it" : ("error: " + (await r.text()));
+  return false;
+}
+</script>
+</body></html>`;
+}
+
+function renderOnboard(): string {
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Lattice — get started</title>
+<style>
+ body{font-family:system-ui,sans-serif;background:#0b0f14;color:#e6edf3;padding:32px;max-width:720px;margin:0 auto}
+ h1{font-size:1.6rem} h2{font-size:1.1rem;margin-top:0}
+ input,select{padding:8px;margin:6px 0;background:#010409;color:#e6edf3;border:1px solid #30363d;border-radius:6px;width:100%;box-sizing:border-box}
+ button{padding:8px 16px;background:#238636;color:#fff;border:0;border-radius:6px;cursor:pointer}
+ a{color:#58a6ff} code{background:#010409;padding:2px 6px;border-radius:4px}
+ .muted{color:#8b949e} .step{border:1px solid #232a35;border-radius:8px;padding:16px;margin:12px 0}
+</style></head><body>
+<h1>Lattice — get started</h1>
+<p class="muted">A read-only MCP gateway that keeps your AI agents inside SaaS API quotas.</p>
+<div class="step"><h2>1. Create your workspace</h2>
+<form id="signup" onsubmit="return signup(event)">
+  <input name="name" placeholder="Company or workspace name" required>
+  <input name="email" placeholder="Email">
+  <select name="plan"><option value="pilot">Pilot — $500/mo (30 days)</option><option value="enterprise">Enterprise — share of savings</option></select>
+  <button type="submit">Create</button>
+</form><p id="msg" class="muted"></p></div>
+<div class="step"><h2>2. Connect your data source</h2>
+<p class="muted">Authorize Lattice to read (never write) your vendor data:</p>
+<p><a href="/onboard/connect?source=salesforce">Connect Salesforce</a></p>
+</div>
+<div class="step"><h2>3. Point your agent at the gateway</h2>
+<p class="muted">MCP endpoint <code>/mcp</code> (stdio: <code>npx lattice-data-fabric</code>). You're done — run a query.</p>
+</div>
+<script>
+async function signup(e){
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const body = { name: f.get("name"), email: f.get("email"), plan: f.get("plan") };
+  const r = await fetch("/onboard/signup", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) });
+  document.getElementById("msg").textContent = r.ok ? "workspace created — now connect a source" : ("error: " + (await r.text()));
   return false;
 }
 </script>

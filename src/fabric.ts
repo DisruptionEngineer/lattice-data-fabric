@@ -16,7 +16,7 @@ import { SalesforceConnector } from "./connectors/salesforce.js";
 import { HubspotConnector } from "./connectors/hubspot.js";
 import { StripeConnector } from "./connectors/stripe.js";
 import { DeclarativeConnector, loadDeclarativeSpec } from "./connectors/declarative.js";
-import { OAuthClient, OAuthTokenVault, loadOAuthProfiles, loadOAuthTokens } from "./oauth.js";
+import { OAuthClient, OAuthTokenVault, loadOAuthProfiles, loadOAuthTokens, generateCodeVerifier, savePkce, loadPkce, type TokenRecord } from "./oauth.js";
 import { ProxyGateway, loadProxyServers } from "./proxy/proxy.js";
 import { QuotaManager } from "./quota.js";
 import { loadBilling } from "./replay/billing.js";
@@ -451,6 +451,44 @@ export class Fabric {
       cacheMisses: 0,
     });
     return { rotated };
+  }
+
+  /** Build a vendor's OAuth authorization URL (stores the PKCE verifier). */
+  authorizeUrl(source: string): string {
+    const profile = loadOAuthProfiles()[source];
+    if (!profile) throw new Error(`no oauth profile '${source}'`);
+    const client = new OAuthClient({
+      clientId: profile.clientId,
+      clientSecret: profile.clientSecret,
+      authorizationUrl: profile.authorizationUrl,
+      tokenUrl: profile.tokenUrl,
+      redirectUri: profile.redirectUri,
+      scopes: profile.scopes,
+    });
+    const state = `${source}:${Date.now()}`;
+    const verifier = generateCodeVerifier();
+    savePkce(state, verifier);
+    return client.authorizeUrl(state, verifier);
+  }
+
+  /** Exchange an authorization code and store the token in the OAuth vault. */
+  async exchangeOAuthCode(source: string, code: string): Promise<TokenRecord> {
+    const profile = loadOAuthProfiles()[source];
+    if (!profile) throw new Error(`no oauth profile '${source}'`);
+    const client = new OAuthClient({
+      clientId: profile.clientId,
+      clientSecret: profile.clientSecret,
+      authorizationUrl: profile.authorizationUrl,
+      tokenUrl: profile.tokenUrl,
+      redirectUri: profile.redirectUri,
+      scopes: profile.scopes,
+    });
+    const { verifier } = loadPkce();
+    const token = await client.exchangeCode(code, verifier);
+    const vault = this.oauthVaults.get(source) ?? new OAuthTokenVault(client, source);
+    vault.store("default", token);
+    this.oauthVaults.set(source, vault);
+    return token;
   }
 
   auditLog(limit = 200) {

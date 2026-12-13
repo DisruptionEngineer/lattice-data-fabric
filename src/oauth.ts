@@ -8,7 +8,7 @@
 // the complete client; the live handshake is wired the moment those values exist.
 
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { TokenVault } from "./tokens.js";
 
@@ -186,4 +186,22 @@ export function loadOAuthTokens(): Record<string, TokenRecord> {
     }
   }
   return {};
+}
+
+function pkceFile(): string {
+  return resolve(process.env.LATTICE_HOME ?? process.cwd(), "config", "pkce.json");
+}
+
+/** Persist a PKCE verifier (self-serve OAuth flow stores it between redirects). */
+export function savePkce(state: string, verifier: string): void {
+  writeFileSync(pkceFile(), JSON.stringify({ state, verifier }));
+}
+
+export function loadPkce(): { state?: string; verifier?: string } {
+  if (!existsSync(pkceFile())) return {};
+  try {
+    return JSON.parse(readFileSync(pkceFile(), "utf8")) as { state?: string; verifier?: string };
+  } catch {
+    return {};
+  }
 }
