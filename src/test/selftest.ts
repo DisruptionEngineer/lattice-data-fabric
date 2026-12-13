@@ -166,6 +166,9 @@ async function engineTests(): Promise<void> {
   const status = await fabric.status();
   check("status: live snapshot has health + freshness + quota", Array.isArray(status.health) && Array.isArray(status.freshness) && Array.isArray(status.cost.quota));
 
+  const drift = await fabric.drift();
+  check("drift: detects the stale customer email in the replica", drift.some((d) => d.entity === "customer" && d.divergences.some((x) => x.field === "email")));
+
   await fabric.shutdown();
 }
 

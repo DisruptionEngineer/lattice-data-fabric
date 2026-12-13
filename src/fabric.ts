@@ -331,7 +331,54 @@ export class Fabric {
       freshness: this.freshness(),
       health: await this.health(),
       proxy: this.proxyTools(),
+      drift: await this.drift(),
     };
+  }
+
+  /** Compare each entity's source of truth against its registered replicas. */
+  async drift() {
+    const out: Array<{
+      entity: string;
+      sourceOfTruth: string;
+      replica: string;
+      divergences: Array<{ key: string; field: string; sourceOfTruth: unknown; replica: unknown }>;
+    }> = [];
+    for (const e of this.catalog.listEntities()) {
+      const sot = this.catalog.sourceOfTruth(e.name);
+      if (sot.replicas.length === 0) continue;
+      const sotConn = this.connectors.get(sot.source.id);
+      if (!sotConn) continue;
+      const sotRows = (
+        await sotConn.query({ source: sot.source.id, resource: sot.entitySpec.resource, fields: ["*"] })
+      ).rows;
+      const pk = sot.entitySpec.primaryKey;
+      for (const rep of sot.replicas) {
+        const repConn = this.connectors.get(rep.source);
+        if (!repConn) continue;
+        const repRows = (await repConn.query({ source: rep.source, resource: rep.resource, fields: ["*"] })).rows;
+        const divergences: Array<{ key: string; field: string; sourceOfTruth: unknown; replica: unknown }> = [];
+        for (const sr of sotRows) {
+          const rr = repRows.find((x) => String(x[pk]) === String(sr[pk]));
+          if (!rr) {
+            divergences.push({ key: String(sr[pk]), field: "(missing)", sourceOfTruth: sr[pk], replica: null });
+            continue;
+          }
+          for (const f of Object.keys(sr)) {
+            if (f === pk || !(f in rr)) continue; // only shared fields
+            if (String(sr[f]) !== String(rr[f])) {
+              divergences.push({ key: String(sr[pk]), field: f, sourceOfTruth: sr[f], replica: rr[f] });
+            }
+          }
+        }
+        out.push({
+          entity: e.name,
+          sourceOfTruth: sot.source.id,
+          replica: `${rep.source}.${rep.resource}`,
+          divergences,
+        });
+      }
+    }
+    return out;
   }
 
   proxyTools() {

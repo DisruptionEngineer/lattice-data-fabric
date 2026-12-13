@@ -146,6 +146,19 @@ function renderDashboard(s: Status): string {
     <td>${f.ageSeconds == null ? "—" : `${f.ageSeconds}s`}</td>
   </tr>`).join("");
 
+  const driftRows = s.drift
+    .flatMap((d) =>
+      d.divergences.map(
+        (x) => `<tr><td>${esc(d.entity)}</td><td>${esc(d.replica)}</td><td>${esc(x.key)}</td><td>${esc(x.field)}</td><td>${esc(x.sourceOfTruth)}</td><td>${esc(x.replica)}</td></tr>`
+      )
+    )
+    .join("");
+  const driftSection = driftRows
+    ? `<h2>Drift (stale replicas)</h2>
+<table><thead><tr><th>entity</th><th>replica</th><th>key</th><th>field</th><th>source of truth</th><th>replica value</th></tr></thead>
+<tbody>${driftRows}</tbody></table>`
+    : `<h2>Drift</h2><p class="muted">All replicas in sync.</p>`;
+
   return `<!doctype html><html><head><meta charset="utf-8"><title>Lattice — live</title>
 <style>
  body{font-family:system-ui,sans-serif;background:#0b0f14;color:#e6edf3;padding:32px}
@@ -163,6 +176,7 @@ function renderDashboard(s: Status): string {
 <h2>Freshness</h2>
 <table><thead><tr><th>entity</th><th>source</th><th>status</th><th>age</th></tr></thead>
 <tbody>${freshness}</tbody></table>
+${driftSection}
 <h2>Proxy</h2>
 <table><thead><tr><th>server</th><th>read-only tools</th></tr></thead>
 <tbody>${s.proxy.map((p) => `<tr><td>${esc(p.id)}</td><td>${esc(p.readOnlyTools.join(", "))}</td></tr>`).join("")}</tbody></table>
