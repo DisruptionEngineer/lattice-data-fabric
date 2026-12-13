@@ -1,0 +1,7 @@
+{
+  "plans": [
+    { "id": "pilot", "name": "Pilot (30-day)", "monthlyUsd": 500 },
+    { "id": "enterprise", "name": "Enterprise (share of savings)", "shareOfSavings": 0.30 }
+  ],
+  "activePlan": "pilot"
+}

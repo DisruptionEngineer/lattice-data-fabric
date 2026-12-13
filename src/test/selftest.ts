@@ -182,6 +182,9 @@ async function engineTests(): Promise<void> {
   const savings = fabric.savingsReport();
   check("savings: per-source + dollars-avoided fields present", Array.isArray(savings.perSource) && typeof savings.dollarsAvoided === "number" && typeof savings.callsAvoided === "number", savings);
 
+  const pricing = fabric.pricingReport();
+  check("pricing: bill combines plan + savings", pricing.bill.dueUsd === 500 && typeof pricing.bill.dollarsAvoided === "number", pricing.bill);
+
   await fabric.shutdown();
 }
 

@@ -20,6 +20,7 @@ import { OAuthClient, OAuthTokenVault, loadOAuthProfiles, loadOAuthTokens } from
 import { ProxyGateway, loadProxyServers } from "./proxy/proxy.js";
 import { QuotaManager } from "./quota.js";
 import { loadBilling } from "./replay/billing.js";
+import { loadPricing, computeBill } from "./pricing.js";
 import { seedTables } from "./demo/data.js";
 import { startMockVendor } from "./demo/vendor.js";
 import { startMockSalesforce } from "./demo/salesforce-vendor.js";
@@ -355,6 +356,14 @@ export class Fabric {
     return { perSource, dollarsAvoided, callsAvoided };
   }
 
+  /** Pricing + measured savings: the value delivered vs. the customer's bill. */
+  pricingReport() {
+    const pricing = loadPricing();
+    const plan = pricing.plans.find((p) => p.id === pricing.activePlan) ?? pricing.plans[0];
+    const savings = this.savingsReport();
+    return { pricing, plan, savings, bill: computeBill(plan, savings) };
+  }
+
   auditLog(limit = 200) {
     return this.audit.read(limit);
   }
@@ -392,6 +401,7 @@ export class Fabric {
       drift: await this.drift(),
       alerts: await this.alerts(),
       savings: this.savingsReport(),
+      pricing: this.pricingReport(),
     };
   }
 
