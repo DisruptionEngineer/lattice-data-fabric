@@ -32,6 +32,18 @@ measurement works, not as evidence of savings in any prospect-facing material.
 **Not yet:** real traffic, a real OAuth handshake, connector breadth, live pilots,
 a hosted/multi-tenant service.
 
+**Shipped since this was drafted (Dec 13):** real OAuth (authorization-code + PKCE
++ refresh, verified live against Salesforce), authenticated principals (bearer
+token, never a tool arg), the secret store (Azure Key Vault), cache flush on
+revocation, live observability (`/status` + `/dashboard` + alerts), drift detection,
+quota enforcement + fair-use accounting + rate-limit queueing, measured-savings
+reporting, the full log-ingestion path (`capture` + `ingest` + `replay`), and a
+self-hosted `docker-compose`. The hosted endpoint
+(`lattice-data-fabric.fly.dev/mcp`) queries a live Salesforce org end-to-end.
+
+**Still not yet:** real *traffic* (a prospect's logs), connector breadth beyond the
+thin set, live pilots, a multi-tenant control plane, the engine overlay, SOC 2.
+
 ---
 
 ## 1. North star & strategic frame

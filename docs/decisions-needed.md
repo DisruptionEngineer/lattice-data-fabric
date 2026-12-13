@@ -38,11 +38,17 @@ _Last updated: Dec 13, 2026._
 - **GitHub issues** — `WYRE-AI/msp-claude-plugins#303` and
   `jeremylongshore/tons-of-skills-marketplace#1994` (a CodeRabbit bot replied).
 
-## D. Optional steering (otherwise I pick)
+## D. Decisions that gate the next major builds
 
-- Next dev items I can build hands-off: **rate-limit queueing + fair use**, **live
-  observability alerting**, **multi-tenant control plane**, **Trino/DataFusion overlay**.
-  If you have a preference, name it; otherwise I proceed in that order.
+The hands-off backlog is now built out (live OAuth, alerting, fair-use + rate-limit
+queueing, measured savings, log ingestion, self-host). The remaining major items
+each need a decision from **B** first:
+
+- **Engine overlay** (Trino vs. DataFusion vs. Steampipe) — a real product choice.
+- **Multi-tenant control plane** — depends on the **N paying teams** target (B2) and
+  hosted vs. self-hosted emphasis.
+- **Open-core vs. closed** (B3) — gates the free developer tier.
+- **SOC 2** — needs a company entity + auditor budget.
 
 ---
 
