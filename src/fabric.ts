@@ -16,6 +16,8 @@ import { SalesforceConnector } from "./connectors/salesforce.js";
 import { HubspotConnector } from "./connectors/hubspot.js";
 import { StripeConnector } from "./connectors/stripe.js";
 import { ProxyGateway, loadProxyServers } from "./proxy/proxy.js";
+import { QuotaManager } from "./quota.js";
+import { loadBilling } from "./replay/billing.js";
 import { seedTables } from "./demo/data.js";
 import { startMockVendor } from "./demo/vendor.js";
 import { startMockSalesforce } from "./demo/salesforce-vendor.js";
@@ -45,6 +47,7 @@ export class Fabric {
   readonly observability = new Observability();
   readonly audit = new AuditLog();
   readonly tokens = new FileTokenVault();
+  readonly quota = new QuotaManager();
   proxy!: ProxyGateway;
 
   private readonly connectors = new Map<string, Connector>();
@@ -123,7 +126,10 @@ export class Fabric {
       }
       fabric.connectors.set(s.id, connector);
     }
-    fabric.proxy = new ProxyGateway(loadProxyServers(), fabric.audit, fabric.observability);
+    for (const m of loadBilling()) {
+      fabric.quota.setBudget(m.id, { dailyLimit: m.dailyLimit, rateLimitPerSec: m.rateLimitPerSec });
+    }
+    fabric.proxy = new ProxyGateway(loadProxyServers(), fabric.audit, fabric.observability, fabric.quota);
     await fabric.proxy.start();
     return fabric;
   }
@@ -139,6 +145,7 @@ export class Fabric {
       cacheScope: opts.cacheScope ?? "per-user",
       cacheEnabled: opts.cacheEnabled ?? true,
       capture: opts.capture,
+      quota: this.quota,
     };
   }
 
@@ -297,6 +304,7 @@ export class Fabric {
       totals: snap.totals,
       bySource: snap.bySource,
       cache: this.cache.stats(),
+      quota: this.quota.report(),
     };
   }
 

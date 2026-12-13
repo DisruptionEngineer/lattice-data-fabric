@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { Fabric } from "../fabric.js";
 import { AuditLog } from "../audit.js";
 import { OAuthClient, OAuthTokenVault } from "../oauth.js";
+import { QuotaManager } from "../quota.js";
 import { generateTraffic } from "../replay/generate.js";
 import { loadBilling } from "../replay/billing.js";
 import { simulate } from "../replay/simulate.js";
@@ -218,6 +219,29 @@ function oauthTests(): void {
   check("oauth: expired token returns undefined", vault.resolveBearer("salesforce", "bob") === undefined, vault.resolveBearer("salesforce", "bob"));
 }
 
+function quotaTests(): void {
+  console.log("== Quota enforcement tests ==");
+  const daily = new QuotaManager();
+  daily.setBudget("crm", { dailyLimit: 2, rateLimitPerSec: 1000 });
+  check("quota: allows calls under budget", daily.acquire("crm", "alice").ok && daily.acquire("crm", "alice").ok);
+  const refused = daily.acquire("crm", "alice");
+  check("quota: refuses when daily budget exhausted", refused.ok === false && refused.reason === "daily quota exhausted", refused);
+
+  const rate = new QuotaManager();
+  rate.setBudget("stripe", { dailyLimit: 100, rateLimitPerSec: 1 });
+  check("quota: first call passes the rate limit", rate.acquire("stripe", "bob").ok === true);
+  const r2 = rate.acquire("stripe", "bob");
+  check("quota: immediate second call is rate limited", r2.ok === false && r2.reason === "rate limited", r2);
+
+  const prio = new QuotaManager();
+  prio.setBudget("salesforce", { dailyLimit: 10, rateLimitPerSec: 1000, priorityPrincipals: new Set(["admin"]) });
+  for (let i = 0; i < 9; i++) prio.acquire("salesforce", "alice");
+  const blocked = prio.acquire("salesforce", "alice");
+  check("quota: near-limit reserves the budget for priority callers", blocked.ok === false, blocked);
+  const allowed = prio.acquire("salesforce", "admin");
+  check("quota: priority principal is still allowed near the limit", allowed.ok === true, allowed);
+}
+
 function protocolTest(): Promise<void> {
   return new Promise((resolve) => {
     console.log("== MCP protocol test (stdio subprocess) ==");
@@ -322,6 +346,7 @@ function protocolTest(): Promise<void> {
   ingestTests();
   auditTamperTest();
   oauthTests();
+  quotaTests();
   await protocolTest();
   console.log(failures === 0 ? "\nALL TESTS PASSED" : `\n${failures} TEST(S) FAILED`);
   process.exit(failures === 0 ? 0 : 1);

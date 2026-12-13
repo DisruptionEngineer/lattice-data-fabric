@@ -42,6 +42,10 @@ export interface SourceModel {
   weight: number;
   /** Billing model label: daily-allocation | rate-limit | per-call | on-prem. */
   billing: string;
+  /** Max live calls per 24h rolling window (quota enforcement). */
+  dailyLimit: number;
+  /** Max live calls per second (token bucket). */
+  rateLimitPerSec: number;
 }
 
 export interface SimulateOptions {

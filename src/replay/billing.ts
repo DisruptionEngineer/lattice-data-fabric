@@ -13,8 +13,8 @@ function defaultPath(): string {
 }
 
 const FALLBACK: SourceModel[] = [
-  { id: "crm", slaSeconds: 3600, cacheEligible: true, egressCostPerGiB: 0.09, quotaScarce: true, weight: 1.0, billing: "daily-allocation" },
-  { id: "billing", slaSeconds: 86400, cacheEligible: false, egressCostPerGiB: 0, quotaScarce: false, weight: 0, billing: "on-prem" },
+  { id: "crm", slaSeconds: 3600, cacheEligible: true, egressCostPerGiB: 0.09, quotaScarce: true, weight: 1.0, billing: "daily-allocation", dailyLimit: 100000, rateLimitPerSec: 25 },
+  { id: "billing", slaSeconds: 86400, cacheEligible: false, egressCostPerGiB: 0, quotaScarce: false, weight: 0, billing: "on-prem", dailyLimit: 1000000, rateLimitPerSec: 1000 },
 ];
 
 export function loadBilling(path?: string): SourceModel[] {
@@ -30,6 +30,8 @@ export function loadBilling(path?: string): SourceModel[] {
       quotaScarce: m.quotaScarce ?? false,
       weight: m.weight ?? 1.0,
       billing: m.billing ?? "unknown",
+      dailyLimit: m.dailyLimit ?? 100000,
+      rateLimitPerSec: m.rateLimitPerSec ?? 25,
     }));
     return models;
   } catch {

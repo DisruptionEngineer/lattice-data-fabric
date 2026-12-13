@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { McpClient, type McpToolDef } from "./client.js";
 import type { AuditLog } from "../audit.js";
 import type { Observability } from "../observability.js";
+import type { QuotaManager } from "../quota.js";
 
 export interface ProxyServerSpec {
   id: string;
@@ -44,7 +45,8 @@ export class ProxyGateway {
   constructor(
     private readonly servers: ProxyServerSpec[],
     private readonly audit: AuditLog,
-    private readonly observability: Observability
+    private readonly observability: Observability,
+    private readonly quota: QuotaManager
   ) {}
 
   async start(): Promise<void> {
@@ -107,6 +109,11 @@ export class ProxyGateway {
         cacheMisses: 0,
       });
       return { result: cached.value, cacheHit: true, apiCalls: 0 };
+    }
+
+    const quotaDecision = this.quota.acquire(serverId, principal);
+    if (!quotaDecision.ok) {
+      throw new Error(`quota refused for '${serverId}': ${quotaDecision.reason}`);
     }
 
     const r = await client.callTool(tool, args);

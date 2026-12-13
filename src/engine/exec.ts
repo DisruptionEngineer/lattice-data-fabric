@@ -9,6 +9,7 @@ import { estimateEgressCost } from "../cost.js";
 import { makeCacheKey, type CacheScope } from "./cacheKey.js";
 import type { CostAwareCache } from "../cache.js";
 import type { Observability } from "../observability.js";
+import type { QuotaManager } from "../quota.js";
 import type { Plan, SourceFetch } from "./plan.js";
 import type { CaptureEvent } from "../replay/types.js";
 
@@ -26,6 +27,8 @@ export interface ExecCtx {
   cacheEnabled: boolean;
   /** Optional capture sink: records each live fetch for offline replay. */
   capture?: (event: CaptureEvent) => void;
+  /** Enforces per-source rate limits + daily budgets on live calls. */
+  quota: QuotaManager;
 }
 
 export interface FetchTrace {
@@ -111,6 +114,14 @@ export async function execute(plan: Plan, ctx: ExecCtx): Promise<ExecutedQuery> 
 
     const connector: Connector | undefined = ctx.connectors.get(fetch.source);
     if (!connector) throw new Error(`no connector for source '${fetch.source}'`);
+
+    const quotaDecision = ctx.quota.acquire(fetch.source, ctx.principal);
+    if (!quotaDecision.ok) {
+      throw new Error(
+        `quota refused for '${fetch.source}': ${quotaDecision.reason}` +
+          (quotaDecision.retryAfterMs ? ` (retry in ${Math.round(quotaDecision.retryAfterMs / 1000)}s)` : "")
+      );
+    }
 
     const result: QueryResult = await connector.query({
       source: fetch.source,

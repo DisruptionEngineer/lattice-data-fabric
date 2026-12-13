@@ -5,7 +5,9 @@
     "egressCostPerGiB": 0.09,
     "quotaScarce": true,
     "weight": 1.0,
-    "billing": "daily-allocation"
+    "billing": "daily-allocation",
+    "dailyLimit": 100000,
+    "rateLimitPerSec": 25
   },
   "billing": {
     "slaSeconds": 86400,
@@ -13,7 +15,9 @@
     "egressCostPerGiB": 0.0,
     "quotaScarce": false,
     "weight": 0.0,
-    "billing": "on-prem"
+    "billing": "on-prem",
+    "dailyLimit": 1000000,
+    "rateLimitPerSec": 1000
   },
   "salesforce": {
     "slaSeconds": 3600,
@@ -21,7 +25,9 @@
     "egressCostPerGiB": 0.09,
     "quotaScarce": true,
     "weight": 1.0,
-    "billing": "daily-allocation"
+    "billing": "daily-allocation",
+    "dailyLimit": 100000,
+    "rateLimitPerSec": 25
   },
   "stripe": {
     "slaSeconds": 300,
@@ -29,7 +35,9 @@
     "egressCostPerGiB": 0.0,
     "quotaScarce": true,
     "weight": 0.5,
-    "billing": "rate-limit"
+    "billing": "rate-limit",
+    "dailyLimit": 100000,
+    "rateLimitPerSec": 100
   },
   "hubspot": {
     "slaSeconds": 3600,
@@ -37,7 +45,9 @@
     "egressCostPerGiB": 0.09,
     "quotaScarce": true,
     "weight": 1.0,
-    "billing": "tier-cap"
+    "billing": "tier-cap",
+    "dailyLimit": 500000,
+    "rateLimitPerSec": 10
   },
   "zendesk": {
     "slaSeconds": 3600,
@@ -45,7 +55,9 @@
     "egressCostPerGiB": 0.09,
     "quotaScarce": true,
     "weight": 1.0,
-    "billing": "tier-cap"
+    "billing": "tier-cap",
+    "dailyLimit": 100000,
+    "rateLimitPerSec": 10
   },
   "jira": {
     "slaSeconds": 3600,
@@ -53,6 +65,8 @@
     "egressCostPerGiB": 0.09,
     "quotaScarce": true,
     "weight": 1.0,
-    "billing": "tier-cap"
+    "billing": "tier-cap",
+    "dailyLimit": 100000,
+    "rateLimitPerSec": 10
   }
 }
