@@ -36,7 +36,7 @@ npm run demo         # boots the fabric and runs the showcase queries
 npm run capture      # record live fetches -> CaptureEvent JSONL (--scope/--source)
 npm run replay       # quota-weighted call-reduction + freshness replay
 npm run gateway      # "same agent, add gateway" call-reduction demo
-npm test             # 64-check self-test (engine + replay + ingest + proxy + oauth + quota + MCP protocol)
+npm test             # 68-check self-test (engine + replay + ingest + proxy + oauth + quota + auth + MCP protocol)
 npm start            # starts the MCP server over stdio
 npm run start:http   # starts the MCP server as a remote HTTP service (Docker-ready)
 ```
@@ -125,6 +125,12 @@ The pieces that make the "cost + trust guard" measurable are now in place:
 - **Quota enforcement** — a token-bucket rate limiter + 24h rolling daily budget +
   priority reserve, wired into every live call, so the gateway *refuses* calls (with
   a reason + retry hint) instead of just reporting them (`src/quota.ts`).
+- **Authenticated principals** — the caller is derived from the transport (a bearer
+  token in the `Authorization` header via `src/auth.ts`), never from a tool argument;
+  `query`/`proxy_call`/`audit_log` run under the authenticated identity.
+- **Declarative connector engine** — a JSON spec per API (`config/connectors/*.json`)
+  drives one generic connector (`src/connectors/declarative.ts`), so a new source is a
+  spec file, not hand-written code.
 
 On the synthetic 5-day replay, the per-user number is **60% quota-weighted call
 reduction with 0 answers past SLA and 0 stale-and-wrong answers** — clearing the
@@ -217,7 +223,7 @@ data-fabric/
 │   ├── tokens.ts           # per-principal token vault (OAuth passthrough)
 │   ├── demo/               # seed data, mock vendors (HTTP + MCP), demos
 │   ├── mcp/                # protocol.ts (stdio JSON-RPC), server.ts, tools.ts
-│   └── test/selftest.ts    # 64-check self-test
+│   └── test/selftest.ts    # 68-check self-test
 └── package.json
 ```
 

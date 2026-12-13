@@ -14,12 +14,12 @@ export interface DispatcherOptions {
   onShutdown?: () => Promise<void> | void;
 }
 
-export type Dispatcher = (msg: RpcMessage) => Promise<unknown[]>;
+export type Dispatcher = (msg: RpcMessage, principal: string) => Promise<unknown[]>;
 
 export function createDispatcher(opts: DispatcherOptions): Dispatcher {
   const toolsByName = new Map(opts.tools.map((t) => [t.name, t]));
 
-  return async (msg) => {
+  return async (msg, principal) => {
     const id = (msg as RpcCall).id;
     if (id === undefined) return []; // notification (e.g. notifications/initialized)
 
@@ -68,7 +68,7 @@ export function createDispatcher(opts: DispatcherOptions): Dispatcher {
           break;
         }
         try {
-          const result = await tool.handler(params?.arguments ?? {});
+          const result = await tool.handler(params?.arguments ?? {}, { principal });
           const text = typeof result === "string" ? result : JSON.stringify(result, null, 2);
           respond({ content: [{ type: "text", text }] });
         } catch (err) {

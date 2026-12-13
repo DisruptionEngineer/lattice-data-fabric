@@ -8,7 +8,7 @@ export function startMcpServer(opts: DispatcherOptions): void {
   const dispatch = createDispatcher(opts);
 
   readMessages((msg) => {
-    void dispatch(msg).then((responses) => {
+    void dispatch(msg, process.env.LATTICE_PRINCIPAL ?? "default").then((responses) => {
       for (const r of responses) write(r);
     });
   });

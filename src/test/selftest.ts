@@ -8,6 +8,8 @@ import { Fabric } from "../fabric.js";
 import { AuditLog } from "../audit.js";
 import { OAuthClient, OAuthTokenVault } from "../oauth.js";
 import { QuotaManager } from "../quota.js";
+import { createPrincipalResolver } from "../auth.js";
+import { DeclarativeConnector, loadDeclarativeSpec } from "../connectors/declarative.js";
 import { generateTraffic } from "../replay/generate.js";
 import { loadBilling } from "../replay/billing.js";
 import { simulate } from "../replay/simulate.js";
@@ -143,6 +145,16 @@ async function engineTests(): Promise<void> {
 
   check("audit: hash chain verifies", fabric.auditVerify().ok === true, fabric.auditVerify());
 
+  // --- Declarative connector: the same CRM, now driven by a JSON spec ---
+  const decl = new DeclarativeConnector(loadDeclarativeSpec("crm"));
+  const dres = await decl.query({
+    source: "crm",
+    resource: "customers",
+    fields: ["id", "name", "region"],
+    predicate: { kind: "cmp", field: "region", op: "=", value: "EMEA" },
+  });
+  check("declarative: spec-driven EMEA customers = 2", dres.rows.length === 2, dres.rows);
+
   await fabric.shutdown();
 }
 
@@ -240,6 +252,14 @@ function quotaTests(): void {
   check("quota: near-limit reserves the budget for priority callers", blocked.ok === false, blocked);
   const allowed = prio.acquire("salesforce", "admin");
   check("quota: priority principal is still allowed near the limit", allowed.ok === true, allowed);
+}
+
+function authTests(): void {
+  console.log("== Auth (authenticated principals) tests ==");
+  const resolver = createPrincipalResolver({ "tok-a": "alice", "tok-b": "bob" });
+  check("auth: no token -> default/anonymous", resolver.resolve(undefined) === (process.env.LATTICE_PRINCIPAL ?? "anonymous"), resolver.resolve(undefined));
+  check("auth: bearer token resolves to a principal", resolver.resolve("Bearer tok-a") === "alice", resolver.resolve("Bearer tok-a"));
+  check("auth: unknown token is not trusted", resolver.resolve("Bearer evil-token").startsWith("token:"), resolver.resolve("Bearer evil-token"));
 }
 
 function protocolTest(): Promise<void> {
@@ -347,6 +367,7 @@ function protocolTest(): Promise<void> {
   auditTamperTest();
   oauthTests();
   quotaTests();
+  authTests();
   await protocolTest();
   console.log(failures === 0 ? "\nALL TESTS PASSED" : `\n${failures} TEST(S) FAILED`);
   process.exit(failures === 0 ? 0 : 1);

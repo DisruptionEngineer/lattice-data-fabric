@@ -7,7 +7,7 @@ export interface ToolDef {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
-  handler: (args: Record<string, unknown>) => Promise<unknown> | unknown;
+  handler: (args: Record<string, unknown>, ctx: { principal: string }) => Promise<unknown> | unknown;
 }
 
 export function buildTools(fabric: Fabric): ToolDef[] {
@@ -52,7 +52,7 @@ export function buildTools(fabric: Fabric): ToolDef[] {
         },
         required: ["sql"],
       },
-      handler: (args) => fabric.query(String(args.sql)),
+      handler: (args, ctx) => fabric.query(String(args.sql), { principal: ctx.principal }),
     },
     {
       name: "freshness",
@@ -102,12 +102,10 @@ export function buildTools(fabric: Fabric): ToolDef[] {
           principal: { type: "string", description: "Return only this principal's entries." },
         },
       },
-      handler: (args) => {
+      handler: (args, ctx) => {
         const limit = typeof args.limit === "number" ? (args.limit as number) : 200;
-        const principal = typeof args.principal === "string" ? (args.principal as string) : undefined;
-        const entries = fabric
-          .auditLog(limit)
-          .filter((e) => (principal ? e.principal === principal : true));
+        const principal = typeof args.principal === "string" ? (args.principal as string) : ctx.principal;
+        const entries = fabric.auditLog(limit).filter((e) => e.principal === principal);
         return { entries, verified: fabric.auditVerify() };
       },
     },
@@ -128,16 +126,15 @@ export function buildTools(fabric: Fabric): ToolDef[] {
           server: { type: "string", description: "Vendor server id (see proxy_tools)." },
           tool: { type: "string", description: "Read-only tool name on that server." },
           arguments: { type: "object", description: "Tool arguments." },
-          principal: { type: "string", description: "Caller identity (demo; real auth in Cycle 2)." },
         },
         required: ["server", "tool"],
       },
-      handler: (args) =>
+      handler: (args, ctx) =>
         fabric.proxyCall(
           String(args.server),
           String(args.tool),
           (args.arguments as Record<string, unknown>) ?? {},
-          typeof args.principal === "string" ? (args.principal as string) : undefined
+          ctx.principal
         ),
     },
   ];

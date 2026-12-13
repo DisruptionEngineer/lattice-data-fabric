@@ -8,6 +8,7 @@ import { Fabric } from "./fabric.js";
 import { buildTools } from "./mcp/tools.js";
 import { createDispatcher } from "./mcp/dispatch.js";
 import type { RpcMessage } from "./mcp/protocol.js";
+import { createPrincipalResolver } from "./auth.js";
 
 const PORT = Number(process.env.PORT ?? 8080);
 
@@ -30,6 +31,7 @@ async function main(): Promise<void> {
     tools: buildTools(fabric),
     onShutdown: () => fabric.shutdown(),
   });
+  const resolver = createPrincipalResolver();
 
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
@@ -59,7 +61,8 @@ async function main(): Promise<void> {
           return;
         }
         try {
-          const responses = await dispatch(msg);
+          const principal = resolver.resolve(req.headers.authorization);
+          const responses = await dispatch(msg, principal);
           res.writeHead(200, { "Content-Type": "application/json" });
           res.end(responses.length ? responses.map((r) => JSON.stringify(r)).join("\n") : "");
         } catch (e) {

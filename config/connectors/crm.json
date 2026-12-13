@@ -1,0 +1,20 @@
+{
+  "id": "crm",
+  "label": "Acme CRM (declarative connector)",
+  "endpoint": "http://127.0.0.1:18080",
+  "auth": { "type": "bearer", "secretRef": { "kind": "env", "key": "CRM_API_KEY" } },
+  "resource": {
+    "listPath": "/api/{resource}",
+    "listEnvelope": "array",
+    "projectionParam": "fields",
+    "idsParam": "ids",
+    "idsFieldParam": "idsField",
+    "whereParam": "where",
+    "pagination": { "style": "none" }
+  },
+  "primaryKey": "id",
+  "updatedAtField": "updated_at",
+  "egressCostPerGiB": 0.09,
+  "cacheEligible": true,
+  "quotaScarce": true
+}

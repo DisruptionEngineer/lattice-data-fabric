@@ -11,7 +11,7 @@ export interface SecretRef {
   key: string;
 }
 
-export type SourceType = "rest" | "relational" | "file" | "salesforce" | "hubspot" | "stripe";
+export type SourceType = "rest" | "relational" | "file" | "salesforce" | "hubspot" | "stripe" | "declarative";
 
 export interface SourceSpec {
   id: string;

@@ -15,6 +15,7 @@ import { FileConnector } from "./connectors/file.js";
 import { SalesforceConnector } from "./connectors/salesforce.js";
 import { HubspotConnector } from "./connectors/hubspot.js";
 import { StripeConnector } from "./connectors/stripe.js";
+import { DeclarativeConnector, loadDeclarativeSpec } from "./connectors/declarative.js";
 import { ProxyGateway, loadProxyServers } from "./proxy/proxy.js";
 import { QuotaManager } from "./quota.js";
 import { loadBilling } from "./replay/billing.js";
@@ -120,6 +121,11 @@ export class Fabric {
           break;
         case "stripe":
           connector = new StripeConnector(s, (source, principal) =>
+            fabric.tokens.resolveBearer(source, principal)
+          );
+          break;
+        case "declarative":
+          connector = new DeclarativeConnector(loadDeclarativeSpec(s.id), (source, principal) =>
             fabric.tokens.resolveBearer(source, principal)
           );
           break;
