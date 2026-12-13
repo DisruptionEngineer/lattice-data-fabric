@@ -21,7 +21,7 @@ no-risk ask.
 
 | Channel | Effort | Yield |
 | --- | --- | --- |
-| **MCP directories** — Glama, mcp.so, Smithery, PulseMCP, the official `modelcontextprotocol/servers` repo | low | developers actively hunting MCP servers — highest intent |
+| **MCP directories** — the MCP Registry (registry.modelcontextprotocol.io), Glama, mcp.so, Smithery, PulseMCP | low | developers actively hunting MCP servers — highest intent |
 | **Show HN** | low | broad; occasional flood of exactly the right reader |
 | **r/mcp, r/ClaudeAI, r/LocalLLaMA** | low | agent builders who hit this pain |
 | **X / LinkedIn #buildinpublic** | low, recurring | slow compounding inbound |
@@ -89,5 +89,8 @@ Repo + live demo ↓
 
 - **You:** post the copy (your HN/Reddit/X/LinkedIn accounts), run `railway login`,
   and talk to the 3 teams that respond.
-- **Me:** GitHub-based submissions (the official servers registry PR — I have `gh`),
-  the deploy, every line of code, and the replay the moment a log lands.
+- **Me:** the deploy, every line of code, and the replay the moment a log lands.
+
+> Note: the old `modelcontextprotocol/servers` GitHub repo is now reference-only; the
+> community directory moved to the MCP Registry (web submission) plus third-party
+> directories, so submissions there need a logged-in account, not a PR.
