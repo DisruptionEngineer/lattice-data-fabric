@@ -337,6 +337,24 @@ export class Fabric {
     };
   }
 
+  /** Measured savings: cache hits × per-call cost (USD avoided) for share-of-savings pricing. */
+  savingsReport() {
+    const models = loadBilling();
+    const bySource = this.observability.snapshot(this.catalog.listEntities()).bySource;
+    const perSource = bySource.map((s) => {
+      const costPerCall = models.find((m) => m.id === s.source)?.costPerCall ?? 0;
+      return {
+        source: s.source,
+        cacheHits: s.cacheHits,
+        costPerCall,
+        dollarsAvoided: s.cacheHits * costPerCall,
+      };
+    });
+    const dollarsAvoided = perSource.reduce((a, s) => a + s.dollarsAvoided, 0);
+    const callsAvoided = bySource.reduce((a, s) => a + s.cacheHits, 0);
+    return { perSource, dollarsAvoided, callsAvoided };
+  }
+
   auditLog(limit = 200) {
     return this.audit.read(limit);
   }
@@ -362,7 +380,7 @@ export class Fabric {
     return this.tokens.resolveBearer(source, principal);
   }
 
-  /** Live observability snapshot: cost + quota + freshness + health + proxy. */
+  /** Live observability snapshot: cost + quota + freshness + health + proxy + alerts. */
   async status() {
     return {
       fabric: this.catalog.spec.fabric,
@@ -372,7 +390,73 @@ export class Fabric {
       health: await this.health(),
       proxy: this.proxyTools(),
       drift: await this.drift(),
+      alerts: await this.alerts(),
+      savings: this.savingsReport(),
     };
+  }
+
+  /** Live alerts: quota burn-rate, freshness breaches, and replica drift. */
+  async alerts() {
+    const now = new Date().toISOString();
+
+    const quota = this.quota
+      .report()
+      .filter((q) => q.dailyLimit > 0)
+      .map((q) => {
+        const pct = q.used24h / q.dailyLimit;
+        return {
+          type: "quota",
+          severity: pct >= 0.9 ? ("critical" as const) : pct >= 0.7 ? ("warning" as const) : ("ok" as const),
+          source: q.source,
+          message: `daily quota ${q.used24h}/${q.dailyLimit} used (${Math.round(pct * 100)}%)`,
+          used24h: q.used24h,
+          dailyLimit: q.dailyLimit,
+          remaining: q.remaining,
+          at: now,
+        };
+      })
+      .filter((a) => a.severity !== "ok");
+
+    const freshness = this.freshness()
+      .filter((f) => f.status === "stale")
+      .map((f) => ({
+        type: "freshness",
+        severity: "warning" as const,
+        entity: f.entity,
+        source: f.source,
+        message: `entity '${f.entity}' is ${f.ageSeconds}s older than its ${f.freshnessSlaSeconds}s SLA`,
+        ageSeconds: f.ageSeconds,
+        at: now,
+      }));
+
+    const drift = (await this.drift())
+      .filter((d) => d.divergences.length > 0)
+      .map((d) => ({
+        type: "drift",
+        severity: "critical" as const,
+        entity: d.entity,
+        source: d.sourceOfTruth,
+        replica: d.replica,
+        message: `${d.divergences.length} divergence(s) between '${d.entity}' and its replica '${d.replica}'`,
+        divergences: d.divergences,
+        at: now,
+      }));
+
+    const fairUse = this.quota
+      .report()
+      .filter((q) => q.hog)
+      .map((q) => ({
+        type: "fair-use",
+        severity: "warning" as const,
+        source: q.source,
+        message: `principal '${q.hog!.principal}' holds ${Math.round(q.hog!.share * 100)}% of '${q.source}' usage`,
+        principal: q.hog!.principal,
+        share: q.hog!.share,
+        at: now,
+      }));
+
+    const alerts = [...quota, ...freshness, ...drift, ...fairUse];
+    return { alerts, count: alerts.length };
   }
 
   /** Compare each entity's source of truth against its registered replicas. */

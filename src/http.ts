@@ -176,6 +176,19 @@ function renderDashboard(s: Status): string {
 <tbody>${driftRows}</tbody></table>`
     : `<h2>Drift</h2><p class="muted">All replicas in sync.</p>`;
 
+  const alertsRows = s.alerts.alerts
+    .map(
+      (a) => `<tr><td>${a.severity === "critical" ? "🔴" : "🟡"}</td><td>${esc(a.type)}</td><td>${esc(a.message)}</td></tr>`
+    )
+    .join("");
+  const alertsSection = alertsRows
+    ? `<h2>Alerts (${s.alerts.count})</h2>
+<table><thead><tr><th></th><th>type</th><th>message</th></tr></thead>
+<tbody>${alertsRows}</tbody></table>`
+    : `<h2>Alerts</h2><p class="muted">No active alerts.</p>`;
+
+  const savingsSection = `<h2>Savings</h2><p class="muted">${s.savings.callsAvoided} calls avoided · $${s.savings.dollarsAvoided.toFixed(4)} in avoided per-call cost</p>`;
+
   return `<!doctype html><html><head><meta charset="utf-8"><title>Lattice — live</title>
 <style>
  body{font-family:system-ui,sans-serif;background:#0b0f14;color:#e6edf3;padding:32px}
@@ -194,6 +207,8 @@ function renderDashboard(s: Status): string {
 <table><thead><tr><th>entity</th><th>source</th><th>status</th><th>age</th></tr></thead>
 <tbody>${freshness}</tbody></table>
 ${driftSection}
+${alertsSection}
+${savingsSection}
 <h2>Proxy</h2>
 <table><thead><tr><th>server</th><th>read-only tools</th></tr></thead>
 <tbody>${s.proxy.map((p) => `<tr><td>${esc(p.id)}</td><td>${esc(p.readOnlyTools.join(", "))}</td></tr>`).join("")}</tbody></table>

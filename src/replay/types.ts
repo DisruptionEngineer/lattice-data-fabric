@@ -46,6 +46,8 @@ export interface SourceModel {
   dailyLimit: number;
   /** Max live calls per second (token bucket). */
   rateLimitPerSec: number;
+  /** Marginal USD per live API call (0 for throttling-only APIs). */
+  costPerCall: number;
 }
 
 export interface SimulateOptions {

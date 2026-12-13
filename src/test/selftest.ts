@@ -176,6 +176,12 @@ async function engineTests(): Promise<void> {
   const drift = await fabric.drift();
   check("drift: detects the stale customer email in the replica", drift.some((d) => d.entity === "customer" && d.divergences.some((x) => x.field === "email")));
 
+  const alerts = await fabric.alerts();
+  check("alerts: drift produces a critical alert", alerts.alerts.some((a) => a.type === "drift" && a.severity === "critical"), alerts.alerts);
+
+  const savings = fabric.savingsReport();
+  check("savings: per-source + dollars-avoided fields present", Array.isArray(savings.perSource) && typeof savings.dollarsAvoided === "number" && typeof savings.callsAvoided === "number", savings);
+
   await fabric.shutdown();
 }
 
@@ -269,6 +275,15 @@ function quotaTests(): void {
   check("quota: first call passes the rate limit", rate.acquire("stripe", "bob").ok === true);
   const r2 = rate.acquire("stripe", "bob");
   check("quota: immediate second call is rate limited", r2.ok === false && r2.reason === "rate limited", r2);
+  check("quota: rate limit is queueable (wait + retry)", r2.queueable === true, r2);
+  check("quota: daily exhaustion is shed (not queueable)", refused.queueable === false, refused);
+
+  const fair = new QuotaManager();
+  fair.setBudget("hubspot", { dailyLimit: 100, rateLimitPerSec: 1000, fairUseThreshold: 0.5 });
+  for (let i = 0; i < 9; i++) fair.acquire("hubspot", "alice");
+  fair.acquire("hubspot", "bob");
+  const hog = fair.report()[0].hog;
+  check("quota: fair-use hog is detected", hog?.principal === "alice" && Math.round(hog.share * 10) === 9, hog);
 
   const prio = new QuotaManager();
   prio.setBudget("salesforce", { dailyLimit: 10, rateLimitPerSec: 1000, priorityPrincipals: new Set(["admin"]) });
