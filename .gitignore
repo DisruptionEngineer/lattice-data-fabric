@@ -3,6 +3,7 @@ dist/
 *.log
 .DS_Store
 config/tokens.json
+config/oauth.json
 data/audit.jsonl
 data/traffic.jsonl
 data/capture-test.jsonl

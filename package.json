@@ -18,6 +18,7 @@
     "replay": "tsc -p tsconfig.json && node dist/replay/run.js",
     "capture": "tsc -p tsconfig.json && node dist/replay/capture-cli.js",
     "gateway": "tsc -p tsconfig.json && node dist/demo/gateway-demo.js",
+    "oauth": "tsc -p tsconfig.json && node dist/oauth-cli.js",
     "test": "node dist/test/selftest.js"
   },
   "keywords": [
