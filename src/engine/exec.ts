@@ -170,6 +170,7 @@ export async function execute(plan: Plan, ctx: ExecCtx): Promise<ExecutedQuery> 
         ttlMs: ctx.cacheTtlMs,
         sourceId: fetch.source,
         asOf: result.asOf,
+        principal: ctx.principal,
       });
     }
 

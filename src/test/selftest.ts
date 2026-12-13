@@ -98,6 +98,12 @@ async function engineTests(): Promise<void> {
   const b2 = await fabric.query(acctQ2, { principal: "bob", cacheScope: "shared" });
   check("shared: bob reuses alice's entry (ceiling)", b2.provenance[0]?.cacheHit === true, b2.provenance[0]);
 
+  const a3 = await fabric.query(acctQ, { principal: "alice" });
+  check("cache: alice's repeated query is a hit", a3.provenance[0]?.cacheHit === true, a3.provenance[0]);
+  fabric.flushCache("alice");
+  const a4 = await fabric.query(acctQ, { principal: "alice" });
+  check("cache: flushing a principal forces a re-fetch", a4.provenance[0]?.cacheHit === false, a4.provenance[0]);
+
   // --- Audit log ---
   const audit = fabric.auditLog(100);
   check("audit log has entries", audit.length > 0, audit.length);

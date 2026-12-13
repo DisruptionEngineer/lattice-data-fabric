@@ -322,6 +322,13 @@ export class Fabric {
     return this.audit.verify();
   }
 
+  /** Evict a principal's (or a source's) cached entries — permission revocation. */
+  flushCache(principal?: string, source?: string) {
+    if (principal) return { flushed: this.cache.flushByPrincipal(principal) };
+    if (source) return { flushed: this.cache.flushBySource(source) };
+    return { flushed: 0 };
+  }
+
   /** Live observability snapshot: cost + quota + freshness + health + proxy. */
   async status() {
     return {

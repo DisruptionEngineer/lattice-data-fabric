@@ -13,6 +13,8 @@ export interface CacheEntry {
   sourceId: string;
   /** ISO timestamp of when this answer was fetched (source as-of). */
   asOf?: string;
+  /** Principal whose permission scope this entry is keyed to. */
+  principal?: string;
 }
 
 export interface CachePolicy {
@@ -128,5 +130,29 @@ export class CostAwareCache {
       hitRate: total === 0 ? 0 : this.hits / total,
       bytesServedFromCache: this.bytesServedFromCache,
     };
+  }
+
+  /** Evict all entries for one principal (used on permission revocation). */
+  flushByPrincipal(principal: string): number {
+    let n = 0;
+    for (const [key, e] of [...this.entries]) {
+      if (e.principal === principal) {
+        this.evict(key);
+        n += 1;
+      }
+    }
+    return n;
+  }
+
+  /** Evict all entries for one source. */
+  flushBySource(sourceId: string): number {
+    let n = 0;
+    for (const [key, e] of [...this.entries]) {
+      if (e.sourceId === sourceId) {
+        this.evict(key);
+        n += 1;
+      }
+    }
+    return n;
   }
 }
