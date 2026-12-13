@@ -1,0 +1,36 @@
+# Self-hosted / customer-VPC deployment of the Lattice gateway.
+# Run: docker compose up --build
+# Then: https://localhost:8080/mcp  (streamable HTTP MCP endpoint)
+#       https://localhost:8080/dashboard  (live observability)
+#       https://localhost:8080/health
+
+services:
+  lattice:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      LATTICE_HOME: /app
+      # --- Live vendor wiring (optional) -------------------------------------
+      # Point a source at a live vendor instead of the loopback mock:
+      # LATTICE_ENDPOINT_SALESFORCE: https://your-org.my.salesforce.com
+      #
+      # Pull credentials/tokens from a secret manager (Azure Key Vault):
+      # LATTICE_SECRET_STORE_URL: https://your-vault.vault.azure.net
+      # LATTICE_SECRET_STORE_TOKEN: <managed-identity / service-principal token>
+      #
+      # Or provide OAuth profiles/tokens directly (for a single live vendor):
+      # LATTICE_OAUTH_PROFILES: '{"salesforce":{"clientId":"...","authorizationUrl":"...","tokenUrl":"...","redirectUri":"...","scopes":["api","refresh_token"]}}'
+      # LATTICE_OAUTH_TOKENS: '{"salesforce":{"accessToken":"...","refreshToken":"...","expiresAt":0}}'
+    volumes:
+      # Mount your own catalog + credentials + data; nothing sensitive is in the image.
+      - ./config:/app/config
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped

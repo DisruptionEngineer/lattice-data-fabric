@@ -3,6 +3,12 @@
 *Prepared for pilot teams' security review. This is the artifact that sits on the
 critical path to every live pilot, so it's produced now rather than in Cycle 2.*
 
+**Status: the Cycle 2 security items have shipped** — authenticated principals
+(bearer token, never a tool arg), live OAuth (authorization-code + PKCE + refresh +
+auto-rotation), the secret store (Azure Key Vault / any HTTP secret API), and cache
+flush on permission revocation. Items still marked "remaining" are live-pilot
+hardening: rate-limit queueing/fair-use, hosted multi-tenant isolation, and SOC 2.
+
 ## 1. What the gateway is
 
 An MCP gateway that sits between a team's AI agents and its SaaS systems. It
@@ -12,8 +18,8 @@ cache so one user's cached answer is never served to another.
 
 **It is read-only:** it exposes no tools that create, change or delete data in a
 source system, and it requests read-only OAuth scopes wherever the vendor offers
-them. (Proxy mode, when it ships, passes through only vendor tools marked
-read-only; write tools are refused.)
+them. (Proxy mode passes through only vendor tools marked read-only; write tools
+are refused.)
 
 ## 1a. What we hold in Cycle 1 (log replay)
 
@@ -50,21 +56,28 @@ it offline to measure savings.
 
 ## 3. Secrets, credentials & caller identity
 
-- **Secret references, not secrets.** The catalog stores `{ "kind": "env", "key":
-  "CRM_API_KEY" }`; the value is injected at query time and is never persisted in
-  the catalog or logs.
-- **Per-principal tokens.** A token vault resolves a bearer token for each
-  (source, principal), so a query runs under the requesting user's credentials.
-  The local vault file is **development only** and is not used with customer
-  credentials. Live pilots start only once tokens are encrypted at rest and stored
-  in a managed secret store (Cycle 2: live OAuth with authorization-code + refresh
-  + rotation).
-- **Who the caller is.** Today the `principal` is a value the calling agent
-  supplies, so it is **trusted only in local demos**. Before any live pilot, the
-  principal comes from an authenticated session (the user's OAuth identity), never
-  from a tool argument. Live routing waits for this.
-- **Least privilege.** Each connector sends only the bearer token for the source
-  it is calling; tokens are not shared across sources.
+- **Secret manager, not plaintext.** Credentials and OAuth tokens are resolved
+  through a `SecretStore` abstraction (`src/secrets.ts`): Azure Key Vault (or any
+  HTTP secret API) in production, env vars in local dev. Nothing sensitive is
+  committed to the repository.
+- **Real OAuth.** Vendors are connected with authorization-code + PKCE + refresh,
+  verified live against Salesforce. The `OAuthTokenVault` refreshes access tokens
+  automatically before expiry, so the gateway holds a durable refresh token rather
+  than a long-lived credential, and rotates on a schedule.
+- **Per-principal tokens.** A token vault resolves a bearer token per
+  (source, principal), so each query runs under the requesting user's credentials.
+- **Authenticated caller.** The caller identity comes from the transport: a bearer
+  token in the `Authorization` header (HTTP) or `LATTICE_PRINCIPAL` (stdio), never
+  from a tool argument. `query`, `proxy_call` and `audit_log` run under the
+  authenticated principal; `audit_log` defaults to "each user sees their own
+  entries".
+- **Revocation.** When a user's access changes, their cached entries are flushed
+  immediately (`flushCache(principal)`); the cache is also keyed per principal and
+  bounded by the freshness SLA, so a revocation is reflected within that window
+  even without a flush.
+- **Least privilege.** Each connector sends only the bearer token for the source it
+  is calling; tokens are not shared across sources, and scopes are requested
+  read-only.
 
 ## 4. Audit log
 
@@ -86,9 +99,9 @@ it offline to measure savings.
 | Risk | Mitigation now | Remaining (Cycle 2) |
 | --- | --- | --- |
 | Cross-user data exposure | Permission-scoped cache key | Verify with real authenticated principals + a red-team test |
-| Spoofed caller identity | Principal is caller-supplied (demo only) | Principal taken only from the authenticated session; no live pilot before this ships |
+| Spoofed caller identity | Principal comes from the transport (bearer token / session), never a tool arg | Red-team test with real principals before each pilot |
 | Prompt injection through the agent | Read-only tools; each query runs with the user's own permissions, so an injected agent can reach only what that user can | Per-user query and byte limits; alerting on unusual volume |
-| Credential compromise | Secret refs, per-principal tokens, no secrets in logs | Live OAuth with rotation; token encryption at rest; credential-compromise runbook |
+| Credential compromise | Secret store (AKV), live OAuth with PKCE + refresh + rotation, no secrets in logs | Credential-compromise runbook; rotation drill |
 | Stale answers | Freshness SLA + `asOf` per source | Alerting; per-source as-of enforcement in the live path |
 | Log leakage | No result rows in audit log | PII scrubbing; retention policy; access control on the log |
 | Customer log exports (Cycle 1) | See §1a | Deletion confirmation process |
