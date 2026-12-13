@@ -48,6 +48,23 @@ async function main(): Promise<void> {
       return;
     }
 
+    if (req.method === "GET" && url.pathname === "/callback") {
+      const code = url.searchParams.get("code") ?? "";
+      const err = url.searchParams.get("error") ?? "";
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(
+        `<!doctype html><html><head><meta charset="utf-8"><title>OAuth callback</title></head>` +
+          `<body style="font-family:system-ui;background:#0b0f14;color:#e6edf3;padding:40px">` +
+          (err
+            ? `<h1>Error</h1><p>${esc(err)}</p>`
+            : code
+              ? `<h1>Authorization code</h1><p>Copy this code and paste it back to finish:</p><pre style="background:#010409;padding:14px;border-radius:8px">${esc(code)}</pre>`
+              : `<h1>No code</h1>`) +
+          `</body></html>`
+      );
+      return;
+    }
+
     if (req.method === "GET" && url.pathname === "/status") {
       void fabric
         .status()
