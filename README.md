@@ -36,9 +36,14 @@ npm run demo         # boots the fabric and runs the showcase queries
 npm run capture      # record live fetches -> CaptureEvent JSONL (--scope/--source)
 npm run replay       # quota-weighted call-reduction + freshness replay
 npm run gateway      # "same agent, add gateway" call-reduction demo
-npm test             # 55-check self-test (engine + replay + ingest + proxy + MCP protocol)
+npm test             # 58-check self-test (engine + replay + ingest + proxy + oauth + MCP protocol)
 npm start            # starts the MCP server over stdio
+npm run start:http   # starts the MCP server as a remote HTTP service (Docker-ready)
 ```
+
+Docker: `docker build -t lattice . && docker run -p 8080:8080 lattice` (health at
+`/health`, MCP at `POST /mcp`). Every push runs `npm ci && npm run build && npm test`
+in GitHub Actions (`.github/workflows/ci.yml`).
 
 `npm run demo` is the fastest way to see the whole idea in action: a three-way
 federated join across a SaaS CRM, an on-prem billing DB, and a CSV file drop —
@@ -111,6 +116,10 @@ The pieces that make the "cost + trust guard" measurable are now in place:
 - **Tamper-evident audit log** — each entry carries the SHA-256 hash of the previous
   one, so a deleted or edited line is detectable (`audit_log` returns a `verified`
   result).
+- **Remote deployment** — a streamable-HTTP MCP transport (`src/http.ts`) plus a
+  `Dockerfile`, so the same server runs hosted, not just over local stdio.
+- **Real OAuth client** — authorization-code + refresh + rotation (`src/oauth.ts`),
+  wired behind the token-vault interface for live per-user identity.
 
 On the synthetic 5-day replay, the per-user number is **60% quota-weighted call
 reduction with 0 answers past SLA and 0 stale-and-wrong answers** — clearing the
