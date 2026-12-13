@@ -96,3 +96,26 @@
 > (per-user, with a cost report), so agents stop burning quota. Want a 2-min demo?
 > And if you're game, send a day of your agent→SF traffic and I'll replay it offline
 > to hand you your own call-reduction number.
+
+## 6. LinkedIn post (public — preferred over DM)
+
+> My AI agents kept blowing our SaaS API quotas — Salesforce's 100k calls/day gone in
+> a morning, HubSpot rate-limited, Stripe throttled.
+>
+> Copying the data into a warehouse didn't fix it; it just moved the cost and added drift.
+>
+> So I built **Lattice** — a zero-copy MCP gateway that:
+> - answers live (data streams vendor → agent, never into your storage)
+> - caches *only* when it saves money, and only within each user's permissions
+> - reports cost + freshness per query, with a tamper-evident audit
+>
+> Result: 11 identical agent queries → **3 vendor calls (73% fewer)**, zero query
+> changes. A 5-day replay: **60% quota-weighted call reduction, 0 stale answers**.
+>
+> Live: https://lattice-data-fabric.fly.dev · Repo: github.com/DisruptionEngineer/lattice-data-fabric
+>
+> I'm looking for 3 teams running agents on Salesforce/HubSpot/Stripe to replay a day
+> of their traffic and get their own number. If that's you, DM me — 5 minutes, offline,
+> you keep all data.
+>
+> #buildinpublic #MCP #AIagents #dataengineering
