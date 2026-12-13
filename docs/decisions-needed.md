@@ -1,9 +1,7 @@
 # Human decisions & actions — single batch point
 
 > This is the one place every decision or action that needs *you* accumulates.
-> Reply in a single batch, e.g. `"1: rotate now, 2: yes, 3: $750/mo, …"` and I
-> execute everything I can from your answers. I keep building the things that
-> need no input regardless — see "Already in motion" at the bottom.
+> Reply in a single batch. Decided items are recorded below with ✅.
 
 _Last updated: Dec 13, 2026._
 
@@ -11,52 +9,45 @@ _Last updated: Dec 13, 2026._
 
 ## A. Blocked on you — only your accounts can do these
 
-1. **Salesforce client_secret rotation** — you pasted the secret in chat; it's low-stakes
-   (empty Dev Edition) but rotate it before any production use.
-2. **Glama directory** — submit at `glama.ai/mcp/servers/add` (copy ready at
-   `docs/outreach-drafts.md` §7). Your login.
-3. **MCP Registry** — publish the hosted endpoint. Your login.
-4. **Charlie Saunders DM** — draft at `docs/outreach-drafts.md` §5; send from your
-   personal LinkedIn (optional).
-5. **HN / Reddit** — both karma/age-gated for new accounts; build a little history
-   first, or skip. (Show HN currently blocked for new accounts.)
+1. ✅ **Salesforce client_secret** — *rotate later* (parked; Dev Edition, low stakes).
+2. 🔶 **Glama** — you submitted; **mcp.so is live (verified + featured)**, Glama not
+   showing yet (likely pending review). Recheck in a day.
+3. ❓ **MCP Registry** — login is your **GitHub** account (`DisruptionEngineer`), same
+   one that owns the repo. Publish at registry.modelcontextprotocol.io.
+4. ✅ **Charlie Saunders DM** — profile: https://www.linkedin.com/in/charliesaunders
+   (his "RIP Salesforce API Limits" post). Send the §5 draft from your personal account.
+5. ✅ **HN / Reddit** — *gated still*; skip for now.
 
-## B. Product / go-to-market decisions (I act once you pick)
+## B. Product / go-to-market decisions
 
-1. **Pilot price** — set before the first sales call so "paid pilot" is a real test.
-   (e.g. `$500–$2,000/mo` flat, or share-of-measured-savings.)
-2. **N = paying-teams target** for Cycle 3's exit gate (e.g. `5`).
-3. **Open-core vs. closed** — open-source the MCP server + registry format now to start
-   the developer funnel, or keep it closed until pilots land?
-4. **Name check** — run a trademark + domain check before going wider ("Lattice" is an
-   existing HR brand). I can draft a search list; you confirm the budget for it.
+1. 🟡 **Pilot price** — *cheap but valuable*: I recommend **$500/mo flat** (30-day pilot).
+2. ✅ **N = 5** paying teams (Cycle 3 exit gate).
+3. ✅ **Open-core** — open-source the MCP server + registry format, *as long as we can
+   support it*.
+4. ✅ **Name check** — done. "Lattice" is crowded (Degree Inc. holds LATTICE in Class
+   042 software for HR; Lattice Labs in Class 009). Different market, so low risk for
+   now, but not a defensible brand — plan a rename before serious funding/marketing.
 
 ## C. Watch-and-reply (outreach in flight)
 
-- **Sarah Lakzit thread** — your reply is posted; if she responds, paste it and I'll
-  draft the follow-up.
-- **GitHub issues** — `WYRE-AI/msp-claude-plugins#303` and
-  `jeremylongshore/tons-of-skills-marketplace#1994` (a CodeRabbit bot replied).
+- ✅ **Sarah Lakzit** — you'll paste responses; I draft follow-ups.
+- ✅ **GitHub issues** — monitor `WYRE-AI/msp-claude-plugins#303` and
+  `jeremylongshore/tons-of-skills-marketplace#1994`.
 
 ## D. Decisions that gate the next major builds
 
-The hands-off backlog is now built out (live OAuth, alerting, fair-use + rate-limit
-queueing, measured savings, log ingestion, self-host). The remaining major items
-each need a decision from **B** first:
-
-- **Engine overlay** (Trino vs. DataFusion vs. Steampipe) — a real product choice.
-- **Multi-tenant control plane** — depends on the **N paying teams** target (B2) and
-  hosted vs. self-hosted emphasis.
-- **Open-core vs. closed** (B3) — gates the free developer tier.
-- **SOC 2** — needs a company entity + auditor budget.
+1. ✅ **Engine overlay** — *defer* until a DB/lake pilot exists; when needed, **DataFusion**
+   (Arrow zero-copy, embeds) over Trino (JVM, not zero-copy). SaaS wedge needs none of
+   it yet — proxy + declarative already cover SaaS.
+2. ✅ **Multi-tenant control plane** — *yes*, and keep self-hosted alongside.
+3. 🟡 **Free developer tier** — *uncertain* (parked; revisit after open-core ships).
+4. 🟡 **SOC 2** — *we'll work on that* later (needs company entity + auditor).
 
 ---
 
 ## Already in motion (no input needed)
 
-- **Log ingestion** — `npm run ingest` converts a prospect's raw logs (agent / gateway /
-  vendor / tool-call) into replayable `CaptureEvent` JSONL; `npm run capture` records
-  live fetches; `npm run replay` prints the go/no-go number. ✅ shipped this session.
-- **Live vendor** — the hosted `lattice-data-fabric.fly.dev/mcp` queries real Salesforce
-  (5 seeded accounts) through auto-refreshing OAuth. ✅ live.
-- **CI + deploy** — every push builds, runs the full test suite, and auto-deploys to Fly.
+- **Log ingestion** — `npm run ingest` / `capture` / `replay` (agent · gateway · vendor · tool-call).
+- **Live vendor** — `lattice-data-fabric.fly.dev/mcp` queries real Salesforce (auto-refreshing OAuth).
+- **Alerting + fair-use + measured savings** — `/status` + `/dashboard`.
+- **CI + deploy** — every push builds, tests, and auto-deploys to Fly.
