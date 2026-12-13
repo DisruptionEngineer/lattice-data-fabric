@@ -21,6 +21,7 @@ import { loadBilling } from "../replay/billing.js";
 import { simulate } from "../replay/simulate.js";
 import { captureFromFabric } from "../replay/capture.js";
 import { ingestGatewayLogs, normalizeToCaptureEvent, ingestAgentToolCalls } from "../replay/ingest.js";
+import { buildTools } from "../mcp/tools.js";
 
 let failures = 0;
 
@@ -103,6 +104,12 @@ async function engineTests(): Promise<void> {
   await fabric.query(acctQ2, { principal: "alice", cacheScope: "shared" });
   const b2 = await fabric.query(acctQ2, { principal: "bob", cacheScope: "shared" });
   check("shared: bob reuses alice's entry (ceiling)", b2.provenance[0]?.cacheHit === true, b2.provenance[0]);
+
+  // Adversarial: a spoofed `principal` in the tool args is ignored — the caller is
+  // whatever the transport authenticated, never a tool argument.
+  const qTool = buildTools(fabric).find((t) => t.name === "query")!;
+  const spoofed = (await qTool.handler({ sql: "SELECT Id, Name FROM account LIMIT 1", principal: "spoofed" }, { principal: "bob" })) as { principal: string };
+  check("adversarial: tool arg 'principal' cannot spoof the caller", spoofed.principal === "bob", spoofed.principal);
 
   const a3 = await fabric.query(acctQ, { principal: "alice" });
   check("cache: alice's repeated query is a hit", a3.provenance[0]?.cacheHit === true, a3.provenance[0]);
