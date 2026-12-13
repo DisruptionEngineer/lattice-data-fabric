@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lattice
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lattice
+  template:
+    metadata:
+      labels:
+        app: lattice
+    spec:
+      containers:
+        - name: lattice
+          image: lattice-data-fabric:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: PORT
+              value: "8080"
+            - name: LATTICE_HOME
+              value: "/app"
+            # Live vendor + billing wiring (optional):
+            # - name: LATTICE_ENDPOINT_SALESFORCE
+            #   value: "https://your-org.my.salesforce.com"
+            # - name: STRIPE_SECRET_KEY
+            #   valueFrom:
+            #     secretKeyRef: { name: lattice-secrets, key: stripe-key }
+          volumeMounts:
+            - name: config
+              mountPath: /app/config
+            - name: data
+              mountPath: /app/data
+      volumes:
+        - name: config
+          emptyDir: {}
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lattice
+spec:
+  selector:
+    app: lattice
+  ports:
+    - port: 80
+      targetPort: 8080

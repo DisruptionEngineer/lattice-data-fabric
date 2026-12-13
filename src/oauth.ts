@@ -123,6 +123,15 @@ export class OAuthTokenVault implements TokenVault {
     return Date.now() < rec.expiresAt;
   }
 
+  /** Force a refresh of the token for `principal` (credential rotation). */
+  async forceRefresh(principal: string): Promise<boolean> {
+    const rec = this.tokens.get(principal) ?? this.tokens.get("default");
+    if (!rec || !rec.refreshToken) return false;
+    const r = await this.client.refresh(rec.refreshToken);
+    this.store(principal, { ...r, refreshToken: r.refreshToken ?? rec.refreshToken });
+    return true;
+  }
+
   resolveBearer(_source: string, principal: string): string | undefined {
     // A single integration-user token (stored under "default") serves any
     // principal until per-user OAuth tokens exist for each one.

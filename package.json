@@ -32,6 +32,22 @@
     "data-mesh"
   ],
   "license": "MIT",
+  "files": [
+    "dist",
+    "config",
+    "docs",
+    "README.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DisruptionEngineer/lattice-data-fabric"
+  },
+  "bugs": {
+    "url": "https://github.com/DisruptionEngineer/lattice-data-fabric/issues"
+  },
+  "homepage": "https://disruptionengineer.github.io/lattice-data-fabric/",
   "devDependencies": {
     "@types/node": "^20.14.0",
     "typescript": "^5.6.0"

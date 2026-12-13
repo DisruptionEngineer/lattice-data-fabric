@@ -435,6 +435,24 @@ export class Fabric {
     return tenant;
   }
 
+  /** Rotate a source's OAuth token and record the rotation in the audit log. */
+  async rotateToken(source: string): Promise<{ rotated: boolean }> {
+    const vault = this.oauthVaults.get(source);
+    const rotated = vault ? await vault.forceRefresh("default") : false;
+    this.audit.record({
+      at: new Date().toISOString(),
+      principal: "system",
+      action: "rotate-token",
+      sources: [source],
+      bytes: 0,
+      apiCalls: 0,
+      estimatedEgressCost: 0,
+      cacheHits: 0,
+      cacheMisses: 0,
+    });
+    return { rotated };
+  }
+
   auditLog(limit = 200) {
     return this.audit.read(limit);
   }
