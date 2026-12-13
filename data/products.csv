@@ -1,0 +1,5 @@
+id,sku,name,category,price,updated_at
+p1,SKU-1000,Enterprise License,Software,1200,2026-01-01
+p2,SKU-2000,Analytics Add-on,Software,340,2026-01-01
+p3,SKU-3000,Support Tier 1,Support,45,2026-01-01
+p4,SKU-4000,Training Bundle,Services,89,2026-01-01

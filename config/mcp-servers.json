@@ -1,0 +1,18 @@
+{
+  "servers": [
+    {
+      "id": "salesforce",
+      "command": "node",
+      "args": ["dist/demo/salesforce-mcp.js"],
+      "freshnessSeconds": 3600,
+      "quotaProfile": "salesforce"
+    },
+    {
+      "id": "hubspot",
+      "command": "node",
+      "args": ["dist/demo/hubspot-mcp.js"],
+      "freshnessSeconds": 3600,
+      "quotaProfile": "hubspot"
+    }
+  ]
+}

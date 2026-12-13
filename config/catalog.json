@@ -1,0 +1,172 @@
+{
+  "fabric": {
+    "name": "Lattice Demo Fabric",
+    "description": "Three vendors, one stale duplicate copy, zero-copy federated queries.",
+    "defaultCacheTtlSeconds": 300
+  },
+  "sources": [
+    {
+      "id": "crm",
+      "type": "rest",
+      "label": "Acme CRM (vendor SaaS)",
+      "endpoint": "http://127.0.0.1:18080",
+      "auth": { "type": "bearer", "secretRef": { "kind": "env", "key": "CRM_API_KEY" } },
+      "egressCostPerGiB": 0.09,
+      "latencyMs": 40,
+      "cacheEligible": true,
+      "maxCacheBytes": 10485760
+    },
+    {
+      "id": "billing",
+      "type": "relational",
+      "label": "Legacy Billing DB (on-prem)",
+      "dataset": "billing",
+      "egressCostPerGiB": 0.0,
+      "latencyMs": 3,
+      "cacheEligible": false
+    },
+    {
+      "id": "warehouse",
+      "type": "file",
+      "label": "Product Catalog drop (vendor CSV)",
+      "path": "products.csv",
+      "egressCostPerGiB": 0.05,
+      "latencyMs": 15,
+      "cacheEligible": true,
+      "maxCacheBytes": 10485760
+    },
+    {
+      "id": "salesforce",
+      "type": "salesforce",
+      "label": "Salesforce (vendor SaaS)",
+      "endpoint": "http://127.0.0.1:18081",
+      "auth": { "type": "bearer", "secretRef": { "kind": "env", "key": "SALESFORCE_API_TOKEN" } },
+      "egressCostPerGiB": 0.09,
+      "latencyMs": 30,
+      "cacheEligible": true,
+      "maxCacheBytes": 10485760
+    },
+    {
+      "id": "hubspot",
+      "type": "hubspot",
+      "label": "HubSpot (vendor SaaS)",
+      "endpoint": "http://127.0.0.1:18082",
+      "auth": { "type": "bearer", "secretRef": { "kind": "env", "key": "HUBSPOT_API_TOKEN" } },
+      "egressCostPerGiB": 0.09,
+      "latencyMs": 25,
+      "cacheEligible": true,
+      "quotaScarce": true,
+      "maxCacheBytes": 10485760
+    },
+    {
+      "id": "stripe",
+      "type": "stripe",
+      "label": "Stripe (vendor SaaS)",
+      "endpoint": "http://127.0.0.1:18083",
+      "auth": { "type": "bearer", "secretRef": { "kind": "env", "key": "STRIPE_API_TOKEN" } },
+      "egressCostPerGiB": 0.0,
+      "latencyMs": 20,
+      "cacheEligible": true,
+      "quotaScarce": true,
+      "maxCacheBytes": 10485760
+    }
+  ],
+  "entities": [
+    {
+      "name": "customer",
+      "sourceOfTruth": "crm",
+      "resource": "customers",
+      "primaryKey": "id",
+      "freshnessSlaSeconds": 3600,
+      "fields": [
+        { "name": "id", "type": "number" },
+        { "name": "name", "type": "string" },
+        { "name": "email", "type": "string" },
+        { "name": "segment", "type": "string" },
+        { "name": "region", "type": "string" },
+        { "name": "created_at", "type": "date" }
+      ],
+      "replicas": [
+        {
+          "source": "billing",
+          "resource": "customer_snapshot",
+          "role": "denormalized-copy",
+          "note": "Stale ETL copy inside the billing DB (email drift). Never source of truth."
+        }
+      ]
+    },
+    {
+      "name": "order",
+      "sourceOfTruth": "billing",
+      "resource": "orders",
+      "primaryKey": "id",
+      "freshnessSlaSeconds": 86400,
+      "fields": [
+        { "name": "id", "type": "number" },
+        { "name": "customer_id", "type": "number" },
+        { "name": "product_id", "type": "string" },
+        { "name": "amount", "type": "number" },
+        { "name": "status", "type": "string" },
+        { "name": "created_at", "type": "date" }
+      ]
+    },
+    {
+      "name": "product",
+      "sourceOfTruth": "warehouse",
+      "resource": "products.csv",
+      "primaryKey": "id",
+      "freshnessSlaSeconds": 86400,
+      "fields": [
+        { "name": "id", "type": "string" },
+        { "name": "sku", "type": "string" },
+        { "name": "name", "type": "string" },
+        { "name": "category", "type": "string" },
+        { "name": "price", "type": "number" },
+        { "name": "updated_at", "type": "date" }
+      ]
+    },
+    {
+      "name": "account",
+      "sourceOfTruth": "salesforce",
+      "resource": "Account",
+      "primaryKey": "Id",
+      "freshnessSlaSeconds": 3600,
+      "fields": [
+        { "name": "Id", "type": "string" },
+        { "name": "Name", "type": "string" },
+        { "name": "Industry", "type": "string" },
+        { "name": "BillingCountry", "type": "string" },
+        { "name": "LastModifiedDate", "type": "date" }
+      ]
+    },
+    {
+      "name": "contact",
+      "sourceOfTruth": "hubspot",
+      "resource": "contacts",
+      "primaryKey": "id",
+      "freshnessSlaSeconds": 3600,
+      "fields": [
+        { "name": "id", "type": "string" },
+        { "name": "firstname", "type": "string" },
+        { "name": "lastname", "type": "string" },
+        { "name": "email", "type": "string" },
+        { "name": "company", "type": "string" },
+        { "name": "updatedAt", "type": "date" }
+      ]
+    },
+    {
+      "name": "invoice",
+      "sourceOfTruth": "stripe",
+      "resource": "invoices",
+      "primaryKey": "id",
+      "freshnessSlaSeconds": 300,
+      "fields": [
+        { "name": "id", "type": "string" },
+        { "name": "customer", "type": "string" },
+        { "name": "amount_due", "type": "number" },
+        { "name": "status", "type": "string" },
+        { "name": "created", "type": "number" }
+      ]
+    }
+  ]
+}

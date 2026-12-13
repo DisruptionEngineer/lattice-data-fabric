@@ -1,0 +1,58 @@
+{
+  "crm": {
+    "slaSeconds": 3600,
+    "cacheEligible": true,
+    "egressCostPerGiB": 0.09,
+    "quotaScarce": true,
+    "weight": 1.0,
+    "billing": "daily-allocation"
+  },
+  "billing": {
+    "slaSeconds": 86400,
+    "cacheEligible": false,
+    "egressCostPerGiB": 0.0,
+    "quotaScarce": false,
+    "weight": 0.0,
+    "billing": "on-prem"
+  },
+  "salesforce": {
+    "slaSeconds": 3600,
+    "cacheEligible": true,
+    "egressCostPerGiB": 0.09,
+    "quotaScarce": true,
+    "weight": 1.0,
+    "billing": "daily-allocation"
+  },
+  "stripe": {
+    "slaSeconds": 300,
+    "cacheEligible": true,
+    "egressCostPerGiB": 0.0,
+    "quotaScarce": true,
+    "weight": 0.5,
+    "billing": "rate-limit"
+  },
+  "hubspot": {
+    "slaSeconds": 3600,
+    "cacheEligible": true,
+    "egressCostPerGiB": 0.09,
+    "quotaScarce": true,
+    "weight": 1.0,
+    "billing": "tier-cap"
+  },
+  "zendesk": {
+    "slaSeconds": 3600,
+    "cacheEligible": true,
+    "egressCostPerGiB": 0.09,
+    "quotaScarce": true,
+    "weight": 1.0,
+    "billing": "tier-cap"
+  },
+  "jira": {
+    "slaSeconds": 3600,
+    "cacheEligible": true,
+    "egressCostPerGiB": 0.09,
+    "quotaScarce": true,
+    "weight": 1.0,
+    "billing": "tier-cap"
+  }
+}

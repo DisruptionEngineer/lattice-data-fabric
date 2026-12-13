@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+config/tokens.json
+data/audit.jsonl
+data/traffic.jsonl
+data/capture-test.jsonl
+data/audit-test.jsonl

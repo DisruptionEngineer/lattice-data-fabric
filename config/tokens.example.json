@@ -1,0 +1,15 @@
+{
+  "alice": {
+    "salesforce": "sf-token-alice",
+    "crm": "crm-token-alice",
+    "hubspot": "hs-token-alice",
+    "stripe": "stripe-token-alice"
+  },
+  "bob": {
+    "salesforce": "sf-token-bob",
+    "hubspot": "hs-token-bob"
+  },
+  "*": {
+    "crm": "demo-key"
+  }
+}

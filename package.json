@@ -1,0 +1,36 @@
+{
+  "name": "lattice-data-fabric",
+  "version": "0.1.0",
+  "description": "Lattice — a zero-copy data fabric: source-of-truth registry, unified federated query, and cost-aware caching, exposed as an MCP server.",
+  "type": "module",
+  "bin": {
+    "lattice-fabric": "dist/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "dev": "tsc -p tsconfig.json && node dist/index.js",
+    "demo": "tsc -p tsconfig.json && node dist/demo/run.js",
+    "replay": "tsc -p tsconfig.json && node dist/replay/run.js",
+    "capture": "tsc -p tsconfig.json && node dist/replay/capture-cli.js",
+    "gateway": "tsc -p tsconfig.json && node dist/demo/gateway-demo.js",
+    "test": "node dist/test/selftest.js"
+  },
+  "keywords": [
+    "data-fabric",
+    "data-federation",
+    "zero-copy",
+    "source-of-truth",
+    "mcp",
+    "data-virtualization",
+    "data-mesh"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.6.0"
+  }
+}
