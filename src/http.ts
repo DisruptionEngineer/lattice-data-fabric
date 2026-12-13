@@ -91,6 +91,17 @@ async function main(): Promise<void> {
     // --- Admin / control plane -------------------------------------------------
     if (req.method === "GET" && url.pathname === "/admin") {
       try {
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(renderAdmin(fabric.controlPlane()));
+      } catch (e) {
+        res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(`<h1>error</h1><pre>${esc(e)}</pre>`);
+      }
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/admin/json") {
+      try {
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify(fabric.controlPlane(), null, 2));
       } catch (e) {
@@ -294,5 +305,59 @@ ${pricingSection}
 <h2>Proxy</h2>
 <table><thead><tr><th>server</th><th>read-only tools</th></tr></thead>
 <tbody>${s.proxy.map((p) => `<tr><td>${esc(p.id)}</td><td>${esc(p.readOnlyTools.join(", "))}</td></tr>`).join("")}</tbody></table>
+</body></html>`;
+}
+
+function renderAdmin(cp: ReturnType<Fabric["controlPlane"]>): string {
+  const rows = cp.rows
+    .map(
+      (r) => `<tr>
+      <td>${esc(r.tenant.id)}</td>
+      <td>${esc(r.tenant.name)}</td>
+      <td>${esc(r.plan.name)}</td>
+      <td>${esc(r.tenant.status)}</td>
+      <td>${esc(r.tenant.stripeCustomerId ?? "—")}</td>
+      <td>$${r.bill.dueUsd.toFixed(2)}</td>
+      <td>${r.usage.callsAvoided}</td>
+      <td>$${r.usage.dollarsAvoided.toFixed(4)}</td>
+    </tr>`
+    )
+    .join("");
+
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Lattice — control plane</title>
+<style>
+ body{font-family:system-ui,sans-serif;background:#0b0f14;color:#e6edf3;padding:32px}
+ table{border-collapse:collapse;width:100%;margin:12px 0}
+ th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #232a35}
+ th{color:#8b949e}
+ h1{font-size:1.6rem} h2{font-size:1.1rem;margin-top:24px}
+ input{padding:6px;margin:4px;background:#010409;color:#e6edf3;border:1px solid #30363d;border-radius:6px}
+ button{padding:6px 12px;background:#238636;color:#fff;border:0;border-radius:6px;cursor:pointer}
+ .muted{color:#8b949e}
+</style></head><body>
+<h1>Lattice — Control Plane</h1>
+<p class="muted">stripe: ${esc(cp.stripe.mode)} · tenants: ${cp.tenants.length}</p>
+<h2>Tenants</h2>
+<table><thead><tr><th>id</th><th>name</th><th>plan</th><th>status</th><th>stripe customer</th><th>due/mo</th><th>calls avoided</th><th>$ avoided</th></tr></thead>
+<tbody>${rows}</tbody></table>
+<h2>Provision tenant</h2>
+<form id="prov" onsubmit="return provision(event)">
+  <input name="id" placeholder="tenant-id" required>
+  <input name="name" placeholder="name" required>
+  <input name="email" placeholder="email">
+  <select name="plan">${cp.pricing.plans.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
+  <button type="submit">Provision</button>
+</form>
+<p id="msg" class="muted"></p>
+<script>
+async function provision(e){
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const body = { id: f.get("id"), name: f.get("name"), email: f.get("email"), plan: f.get("plan") };
+  const r = await fetch("/admin/tenants", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body) });
+  document.getElementById("msg").textContent = r.ok ? "provisioned — reload to see it" : ("error: " + (await r.text()));
+  return false;
+}
+</script>
 </body></html>`;
 }
