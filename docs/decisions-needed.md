@@ -3,7 +3,7 @@
 > The one place every decision or action that needs *you* accumulates. Answered
 > items are recorded with ✅.
 
-_Last updated: Dec 13, 2026._
+_Last updated: Dec 13, 2026 — refreshed with verified DNS/Stripe/outreach status._
 
 ---
 
@@ -11,30 +11,43 @@ _Last updated: Dec 13, 2026._
 
 | # | Decision | Answer | Status |
 | --- | --- | --- | --- |
-| H1 | Stripe | you have a key to manage the account | 🔶 paste the key value to go live |
+| H1 | Stripe | you have a key to manage the account | ✅ live — restricted key set as a Fly secret (`STRIPE_SECRET_KEY`) |
 | H2 | First vendor | block for now | ✅ parked |
-| H3 | SOC 2 | BuildUseful.io — need major help | ✅ roadmap in `docs/soc2-readiness.md`; next: draft policies |
+| H3 | SOC 2 | BuildUseful.io — need major help | ✅ roadmap in `docs/soc2-readiness.md`; 6 policies drafted — **sign them** |
 | H4 | Trademark | keep "Lattice" | ✅ recorded |
 | H5 | Support | create one | ✅ `builduseful@proton.me` + `/support` page |
-| H6 | Domain | `lattice.builduseful.io` | 🔶 add DNS: `A lattice → 66.241.124.210` |
+| H6 | Domain | `lattice.builduseful.io` | 🔶 A record live; **TXT ownership record still missing** (see below) |
 
 ## Blocked on you (account actions)
 
-1. **Stripe key** — paste `sk_test_…` (test first) so I can set `STRIPE_SECRET_KEY`
-   and take billing from mock → live.
-2. **DNS record** — at your registrar for `builduseful.io`, add:
-   `A  lattice  →  66.241.124.210` (then the Fly cert validates and the subdomain
-   goes live).
-3. **SOC 2 policies** — say "draft the policies" and I produce the full policy-set
-   templates (security, access control, incident response, change mgmt, vendor mgmt,
-   business continuity) this week; you sign them.
-4. **Outreach** — Charlie DM, Sarah/GitHub responses (the source of the first real
-   traffic, still blocked on H2).
+1. **Cloudflare TXT record** — at Cloudflare for `builduseful.io`, add:
+   `_fly-ownership.lattice.builduseful.io  TXT  app-6zqnq8n`
+   This unblocks the subdomain certificate. The A record
+   (`lattice → 66.241.124.210`) is **already live** (verified). Once the TXT record
+   is in, run `flyctl certs check lattice.builduseful.io`.
+2. **Sign the 6 SOC 2 policies** in `docs/policies/` (security, access control,
+   incident response, change management, vendor management, business continuity).
+   Signing starts the SOC 2 observation window.
+3. **Outreach** — the remaining go-to-market actions:
+   - DM **Charlie Saunders** on LinkedIn (`linkedin.com/in/charliesaunders`) — copy in
+     `docs/outreach-drafts.md` §5.
+   - Watch the two open GitHub issues (no replies yet as of today):
+     [WYRE-AI #303](https://github.com/WYRE-AI/msp-claude-plugins/issues/303) and
+     [jeremylongshore #1994](https://github.com/jeremylongshore/tons-of-skills-marketplace/issues/1994).
+   - Optional: create an **HN account** + post the Show HN (copy in `docs/outreach-drafts.md`),
+     and submit to **Glama / Smithery / MCP Registry** (entry JSON in `docs/launch.md`).
 
 ## Already in motion (no input needed)
 
-- **Product** — complete and live: query, cache, quota/fair-use, RBAC, OAuth, PII,
-  residency, control plane, Stripe (mock), self-onboard (`/onboard`), recurring
-  processes, alerting.
-- **SOC 2** — readiness roadmap done; controls already mapped to the product.
+- **Product** — complete, tested (all checks green), and live at
+  `lattice-data-fabric.fly.dev` (MCP, `/status`, `/dashboard`, `/admin` all up).
+- **SOC 2** — readiness roadmap + full 6-policy draft done; controls mapped to the product.
 - **CI + deploy** — every push builds, tests, and auto-deploys to Fly.
+- **Build backlog** — exhausted. The remaining risk is go-to-market, not engineering.
+
+## Non-human verification (done today)
+
+- `npm test` → ALL TESTS PASSED (Node v22).
+- Live endpoints probed: `/mcp` (MCP `initialize` OK), `/status` 200, `/dashboard` 200.
+- DNS: `lattice.builduseful.io` A → 66.241.124.210 ✅; `_fly-ownership` TXT ❌ (NXDOMAIN).
+- GitHub: WYRE-AI #303 (open, 1 CodeRabbit bot comment), jeremylongshore #1994 (open, 0 comments).
