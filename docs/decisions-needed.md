@@ -3,7 +3,8 @@
 > The one place every decision or action that needs *you* accumulates. Answered
 > items are recorded with ✅.
 
-_Last updated: Dec 13, 2026 — refreshed with verified DNS/Stripe/outreach status._
+_Last updated: Dec 13, 2026 — refreshed with verified DNS/Stripe/outreach status;
+Cloudflare credentials located but scoped to other zones (see below)._
 
 ---
 
@@ -25,9 +26,14 @@ _Last updated: Dec 13, 2026 — refreshed with verified DNS/Stripe/outreach stat
    This unblocks the subdomain certificate. The A record
    (`lattice → 66.241.124.210`) is **already live** (verified). Once the TXT record
    is in, run `flyctl certs check lattice.builduseful.io`.
-2. **Sign the 6 SOC 2 policies** in `docs/policies/` (security, access control,
-   incident response, change management, vendor management, business continuity).
-   Signing starts the SOC 2 observation window.
+   > **Why I can't do this one yet:** the only Cloudflare API token on this machine
+   > (`~/.cloudflare_dns.env`) is scoped to `arxio.health` + `psyopguard.ai` — it does
+   > **not** see the `builduseful.io` zone (verified). Add the record in the Cloudflare
+   > dashboard, or drop a DNS-edit token scoped to `builduseful.io` and I'll add it via API.
+2. **Sign the 6 SOC 2 policies** — a one-page approval sheet is ready at
+   `docs/policies/APPROVAL.md`: sign it once to adopt all six (security, access
+   control, incident response, change management, vendor management, business
+   continuity). Signing starts the SOC 2 observation window.
 3. **Outreach** — the remaining go-to-market actions:
    - DM **Charlie Saunders** on LinkedIn (`linkedin.com/in/charliesaunders`) — copy in
      `docs/outreach-drafts.md` §5.
@@ -45,9 +51,17 @@ _Last updated: Dec 13, 2026 — refreshed with verified DNS/Stripe/outreach stat
 - **CI + deploy** — every push builds, tests, and auto-deploys to Fly.
 - **Build backlog** — exhausted. The remaining risk is go-to-market, not engineering.
 
-## Non-human verification (done today)
+## Non-human work (done today)
 
 - `npm test` → ALL TESTS PASSED (Node v22).
 - Live endpoints probed: `/mcp` (MCP `initialize` OK), `/status` 200, `/dashboard` 200.
 - DNS: `lattice.builduseful.io` A → 66.241.124.210 ✅; `_fly-ownership` TXT ❌ (NXDOMAIN).
+- Cloudflare credentials checked: token present but scoped to `arxio.health` +
+  `psyopguard.ai` (not `builduseful.io`); cloudflared tunnel is for
+  `lifeos.hotmessexpress.xyz`. No usable `builduseful.io` credential on this machine.
+- SOC 2 approval sheet added (`docs/policies/APPROVAL.md`) — ready to sign.
 - GitHub: WYRE-AI #303 (open, 1 CodeRabbit bot comment), jeremylongshore #1994 (open, 0 comments).
+- LinkedIn/HN/directory submissions: **not attempted** — they require your own
+  accounts (LinkedIn login, an HN account, GitHub OAuth). No credentials for these
+  exist here, and automating them (e.g. via an anti-detect browser) would violate
+  the platforms' rules and risk the brand — so they stay on your side.
