@@ -1,45 +1,45 @@
 # Go-live checklist
 
-*Single source of truth for what's done and what's left to launch. Updated as of
-2026-12-13.*
+*Single source of truth for what's done and what's left to launch. Updated
+2026-12-14.*
 
 ## ✅ Done
 
-- [x] **Product** — built, 58-check self-test, CI on every push (`.github/workflows/ci.yml`)
-- [x] **Published** — public repo: github.com/DisruptionEngineer/lattice-data-fabric
-- [x] **Wired live** — 10 `mcp__lattice__*` tools running in DeepSeek Harness (verified)
-- [x] **Hosted** — Fly.io: `https://lattice-data-fabric.fly.dev/mcp` (streamable HTTP, verified)
-- [x] **Custom domain live** — `https://lattice.builduseful.io` (valid cert; MCP + `/status` + `/dashboard` serving; `_fly-ownership` TXT + A record in place)
-- [x] **Landing page** — served at the Fly domain root and GitHub Pages
-- [x] **Outreach copy** — `docs/launch.md`, `docs/outreach-drafts.md`, `docs/leads.md`
-- [x] **LinkedIn post** — posted (public, build-in-public)
-- [x] **Quota enforcement** — token-bucket rate limit + 24h budget + priority reserve
-- [x] **Authenticated principals** — caller derived from bearer token, not a tool arg
-- [x] **Declarative connector engine** — crm/hubspot/stripe as JSON specs
-- [x] **Live observability** — `/status` (JSON) + `/dashboard` (HTML) endpoints
+- **Product** — zero-copy federated SQL, cost-aware permission-scoped cache,
+  quota + fair-use + rate-limit queue/shed, authenticated principals, RBAC
+  (admin/operator/viewer), live OAuth (PKCE + refresh + rotation) against real
+  Salesforce, PII redaction, residency, tamper-evident audit, drift detection.
+- **Platform** — multi-tenant control plane + admin console, Stripe billing
+  (mock→live, key set as a Fly secret), measured-savings + pricing, self-serve
+  onboarding (`/onboard`), recurring processes (daily usage, monthly billing,
+  webhook alerting), self-host (docker-compose + K8s), open-source packaging.
+- **Trust** — SOC 2 readiness roadmap + full 6-policy set drafted in
+  `docs/policies/` (+ approval sheet).
+- **Live** — `https://lattice-data-fabric.fly.dev/mcp` and **custom domain
+  `https://lattice.builduseful.io`** (valid cert; MCP + `/status` + `/dashboard`
+  serving); full self-test green in CI and on the Mac.
+- **Outreach** — LinkedIn post live (Sarah Lakzit engaged), mcp.so live (verified +
+  featured), 2 GitHub issues open.
+- **Branding** — `lattice.builduseful.io` live on a branded subdomain.
 
-## ⏳ Pending — needs a human account (the "only you can press" list)
+## ⏳ Pending — needs a human
 
 | Item | Owner | Status |
 | --- | --- | --- |
-| Create **HN account** + post Show HN (copy ready in `outreach-drafts.md`) | you | account created; post pending |
-| Open **2 GitHub issues** (WYRE-AI, jeremylongshore) | me | ✅ [WYRE-AI #303](https://github.com/WYRE-AI/msp-claude-plugins/issues/303), [jeremylongshore #1994](https://github.com/jeremylongshore/tons-of-skills-marketplace/issues/1994) |
-| **DM Charlie Saunders** (LinkedIn) | you | copy drafted |
-| Reply on **r/salesforce** thread | you | not started |
-| Submit to **MCP directories** (MCP Registry, Glama, mcp.so, Smithery) | you | mcp.so ✅; Glama description ready (`outreach-drafts.md §7`); MCP Registry + Smithery pending |
-| Register **vendor OAuth apps** (Salesforce/HubSpot/Stripe) | you | when a pilot commits |
-| **Name check** (trademark/domain) before serious promotion | you | pending |
-| **Fly.io plan** — free tier works but cold-starts; upgrade if traffic warrants | you | optional |
+| **Sign the 6 SOC 2 policies** (`docs/policies/`) | you | starts the observation window |
+| **DM Charlie Saunders** | you | linkedin.com/in/charliesaunders, copy drafted |
+| **Stripe key write-permissions** — confirm the restricted key can create customers/subscriptions/invoices | you | before first live tenant |
+| **First real vendor / customer** (outreach → logs) | you | the wedge's real proof |
+| **HN / Reddit** | you | karma-gated for now |
 
-## ▶️ Recommended next steps (in order)
+## ▶️ Single most valuable next step
 
-1. **Create the HN account + paste the Show HN** (30s + paste; copy ready).
-2. **Open the 2 GitHub issues** — tell me "open them" and I send via `gh` (hands-off).
-3. **DM Charlie Saunders** — he literally posts about the exact pain.
-4. **Submit to Glama + mcp.so** — the entry JSON is in `launch.md`.
+**Sign the 6 policies** — that starts the SOC 2 observation window (the longest
+pole), and the product is already live on a branded domain. Then the only
+remaining gap is real traffic (outreach).
 
 ## 🔁 The loop
 
-The moment any log lands (from HN, a DM, an issue reply), drop it here → I run the
-offline replay → you hand that team their call-reduction number. That is the first
-real, non-synthetic proof the wedge rests on.
+The moment any log lands (Charlie DM, an issue reply, HN), run `npm run ingest`
+then `npm run replay` to hand that team their call-reduction number — the first
+non-synthetic proof the wedge rests on.
