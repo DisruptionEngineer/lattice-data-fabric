@@ -9,6 +9,7 @@
 - [x] **Published** — public repo: github.com/DisruptionEngineer/lattice-data-fabric
 - [x] **Wired live** — 10 `mcp__lattice__*` tools running in DeepSeek Harness (verified)
 - [x] **Hosted** — Fly.io: `https://lattice-data-fabric.fly.dev/mcp` (streamable HTTP, verified)
+- [x] **Custom domain live** — `https://lattice.builduseful.io` (valid cert; MCP + `/status` + `/dashboard` serving; `_fly-ownership` TXT + A record in place)
 - [x] **Landing page** — served at the Fly domain root and GitHub Pages
 - [x] **Outreach copy** — `docs/launch.md`, `docs/outreach-drafts.md`, `docs/leads.md`
 - [x] **LinkedIn post** — posted (public, build-in-public)
